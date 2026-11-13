@@ -710,10 +710,10 @@ type properties struct {
 	field   orbit.Kepler
 }
 
-// the anti-test: a star whose energies nearly cancel keeps its energy
-// too, held against the parts and not against their near-nothing
-// difference. firang's run found this star on 2026-11-05: a drift of a
-// hundred-thousandth of either part was three hundredths of the sum.
+// the anti-test: a star whose energies nearly cancel keeps its energy too,
+// held against the parts and not against their near-nothing difference. nilgai
+// firang run found this star on 2026-11-05: a drift of a hundred-thousandth of
+// either part was three hundredths of the sum.
 func TestAStarNearEscapeKeepsItsEnergy(test *testing.T) {
 	numbers := pickedNumbers(test)
 	field := centre(numbers)

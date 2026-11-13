@@ -156,10 +156,12 @@ var golden = (unitArea + math.Sqrt(goldenRoot)) / twice
 // defined.
 const goldenRoot = 5
 
-// The icosahedron, built once.
+// The icosahedron, built once: its faces, and for each face which of
+// the twelve corners it stands on, in the face's own corner order.
 var (
 	built   sync.Once
 	laidOut []triangle
+	stoodOn [][3]int
 )
 
 // icosahedron is the twenty faces, each counterclockwise from outside. They
@@ -190,7 +192,7 @@ func build() {
 		apart := math.Acos(tips[firstTip].dot(other))
 		nearest = math.Min(nearest, apart)
 	}
-	laidOut = facesOf(tips, nearest)
+	laidOut, stoodOn = facesOf(tips, nearest)
 }
 
 // firstTip is the first corner, against which the edge is measured. It's
@@ -203,21 +205,30 @@ const firstTip = 0
 const edgeSlack = 1e-9
 
 // facesOf is the triples of corners each an edge from the others. Each is
-// turned counterclockwise from outside, and they come in order.
-func facesOf(tips []vector, edge float64) []triangle {
+// turned counterclockwise from outside, and they come in order, each
+// with which of the corners it stands on, turned the same way.
+func facesOf(tips []vector, edge float64) ([]triangle, [][3]int) {
 	var found []triangle
+	var stood [][3]int
 	for i, one := range tips {
 		later := tips[i+unitArea:]
 		for next, two := range later {
-			for _, three := range later[next+unitArea:] {
+			for after, three := range later[next+unitArea:] {
 				shape := triangle{one, two, three}
-				if shape.isFace(edge) {
-					found = append(found, shape.outward())
+				if !shape.isFace(edge) {
+					continue
 				}
+				on := [3]int{i, i + unitArea + next,
+					i + unitArea + next + unitArea + after}
+				if shape.first.dot(shape.second.cross(shape.third)) < none {
+					on[1], on[2] = on[2], on[1]
+				}
+				found = append(found, shape.outward())
+				stood = append(stood, on)
 			}
 		}
 	}
-	return found
+	return found, stood
 }
 
 // isFace is whether each of a triangle's corners is an edge from the

@@ -17,13 +17,6 @@ lint shout
 lint words hyperscaler enterprise-grade blazing-fast load-bearing
 lint paragraph 4
 
-# lord this is some shouty data, feels like working on oracle back in 2001
-# all over again. heckin TSQL feelin caps havin larry smellin stuff btw
-# still mad over you guys ending sun microsystems, still mad, ok
-lint abbreviations GRAVITY BITPIX PCOUNT GCOUNT BZERO TTYPE
-lint abbreviations CFLAGS LDFLAGS CTYPE LONPOLE APOGEE TFORM CDELT
-lint abbreviations TNULL TSCAL TUNIT BINTABLE TZERO BSCALE IMAGE
-
 # a property test draws fresh cases every run, so one that passes a
 # hundred checks on one machine can fail at the gate on another; game
 # runs them harder than go test's hundred
@@ -92,6 +85,7 @@ run sources . :: curl -fsSL --retry 3 --retry-all-errors --retry-delay 2 --creat
 run sources . :: curl -fsSL --retry 3 --retry-all-errors --retry-delay 2 --create-dirs -o cited-sources/iers-utc-tai-history.txt https://hpiers.obspm.fr/iers/bul/bulc/UTC-TAI.history
 run sources . :: curl -fsSL --retry 3 --retry-all-errors --retry-delay 2 --create-dirs -o cited-sources/heasarc-fermi.html https://heasarc.gsfc.nasa.gov/docs/heasarc/missions/fermi.html
 run sources . :: curl -fsSL --retry 3 --retry-all-errors --retry-delay 2 --create-dirs -o cited-sources/ame-2020.pdf https://amdc.impcas.ac.cn/masstables/Ame2020/Wang_2021_Chinese_Phys._C_45_030003.pdf
+run sources . :: curl -fsSL --retry 3 --retry-all-errors --retry-delay 2 --create-dirs -o cited-sources/lodders-2009.pdf https://arxiv.org/pdf/0901.1149v2
 run sources . :: curl -fsSL --retry 3 --retry-all-errors --retry-delay 2 --create-dirs -o cited-sources/kerrgeodesic-gw-kerr-spacetime.html https://sagemanifolds.obspm.fr/kerrgeodesic_gw/reference/kerr_spacetime.html
 
 # Sonia Keys’s MIT-licensed Go implementation of Meeus, at bfbd9ac.

@@ -827,3 +827,599 @@ numbers:
     says: the sun's distance from sgr a* as the gravity collaboration measured it in 2019, superseded by sgr-a-distance and kept for the measurement's history
     kind: measured
     source: {key: gravity-2019-distance, where: "the abstract", text: "R0 = 8178 ± 13stat. ± 22sys. pc"}
+
+  # the stable isotopes of thirteen elements, for package elements' mean
+  # atomic masses: each atom's mass from ame 2020's table I (the line of
+  # cited-sources/ame-2020.txt is given), and its share of its element's
+  # atoms in solar-system matter 4.56 Ga ago from lodders, palme and gail
+  # 2009, table 10, page 33. read on 2026-11-09. hydrogen 1's mass is
+  # hydrogen-1-daltons above; carbon 12's is defined, twelve daltons, and
+  # kept beside the code.
+
+  - name: hydrogen-1-percent
+    value: 99.9981
+    unit: "%"
+    says: the share of solar-system hydrogen atoms that are hydrogen 1, 4.56 Ga ago
+    kind: measured
+    source: {key: lodders-2009, where: "table 10, page 33", text: "1 H 1 99.9981"}
+
+  - name: hydrogen-2-daltons
+    value: 2.01410177784
+    unit: Da
+    says: the mass of a hydrogen 2 atom, its electron and all
+    kind: measured
+    source: {key: ame-2020, where: "table I, 2 H, atomic mass in micro-u, line 357", text: "2 014101.77784"}
+
+  - name: hydrogen-2-percent
+    value: 0.00194
+    unit: "%"
+    says: the share of solar-system hydrogen atoms that are hydrogen 2, 4.56 Ga ago
+    kind: measured
+    source: {key: lodders-2009, where: "table 10, page 33", text: "1 H 2 0.00194"}
+
+  - name: carbon-12-percent
+    value: 98.889
+    unit: "%"
+    says: the share of solar-system carbon atoms that are carbon 12, 4.56 Ga ago
+    kind: measured
+    source: {key: lodders-2009, where: "table 10, page 33", text: "6 C 12 98.889"}
+
+  - name: carbon-13-daltons
+    value: 13.00335483534
+    unit: Da
+    says: the mass of a carbon 13 atom, its electrons and all
+    kind: measured
+    source: {key: ame-2020, where: "table I, 13 C, atomic mass in micro-u, line 432", text: "13 003354.83534"}
+
+  - name: carbon-13-percent
+    value: 1.111
+    unit: "%"
+    says: the share of solar-system carbon atoms that are carbon 13, 4.56 Ga ago
+    kind: measured
+    source: {key: lodders-2009, where: "table 10, page 33", text: "6 C 13 1.111"}
+
+  - name: oxygen-16-daltons
+    value: 15.9949146193
+    unit: Da
+    says: the mass of an oxygen 16 atom, its electrons and all
+    kind: measured
+    source: {key: ame-2020, where: "table I, 16 O, atomic mass in micro-u, line 456", text: "15 994914.6193"}
+
+  - name: oxygen-16-percent
+    value: 99.763
+    unit: "%"
+    says: the share of solar-system oxygen atoms that are oxygen 16, 4.56 Ga ago
+    kind: measured
+    source: {key: lodders-2009, where: "table 10, page 33", text: "8 O 16 99.763"}
+
+  - name: oxygen-17-daltons
+    value: 16.999131756
+    unit: Da
+    says: the mass of an oxygen 17 atom, its electrons and all
+    kind: measured
+    source: {key: ame-2020, where: "table I, 17 O, atomic mass in micro-u, line 463", text: "16 999131.7560"}
+
+  - name: oxygen-17-percent
+    value: 0.037
+    unit: "%"
+    says: the share of solar-system oxygen atoms that are oxygen 17, 4.56 Ga ago
+    kind: measured
+    source: {key: lodders-2009, where: "table 10, page 33", text: "8 O 17 0.037"}
+
+  - name: oxygen-18-daltons
+    value: 17.9991596121
+    unit: Da
+    says: the mass of an oxygen 18 atom, its electrons and all
+    kind: measured
+    source: {key: ame-2020, where: "table I, 18 O, atomic mass in micro-u, line 471", text: "17 999159.6121"}
+
+  - name: oxygen-18-percent
+    value: 0.200
+    unit: "%"
+    says: the share of solar-system oxygen atoms that are oxygen 18, 4.56 Ga ago
+    kind: measured
+    source: {key: lodders-2009, where: "table 10, page 33", text: "8 O 18 0.200"}
+
+  - name: sodium-23-daltons
+    value: 22.989769282
+    unit: Da
+    says: the mass of a sodium 23 atom, its electrons and all
+    kind: measured
+    source: {key: ame-2020, where: "table I, 23 Na, atomic mass in micro-u, line 532", text: "22 989769.2820"}
+
+  - name: sodium-23-percent
+    value: 100
+    unit: "%"
+    says: the share of solar-system sodium atoms that are sodium 23, 4.56 Ga ago
+    kind: measured
+    source: {key: lodders-2009, where: "table 10, page 33", text: "11 Na 23 100"}
+
+  - name: magnesium-24-daltons
+    value: 23.985041689
+    unit: Da
+    says: the mass of a magnesium 24 atom, its electrons and all
+    kind: measured
+    source: {key: ame-2020, where: "table I, 24 Mg, atomic mass in micro-u, line 542", text: "23 985041.689"}
+
+  - name: magnesium-24-percent
+    value: 78.992
+    unit: "%"
+    says: the share of solar-system magnesium atoms that are magnesium 24, 4.56 Ga ago
+    kind: measured
+    source: {key: lodders-2009, where: "table 10, page 33", text: "12 Mg 24 78.992"}
+
+  - name: magnesium-25-daltons
+    value: 24.98583697
+    unit: Da
+    says: the mass of a magnesium 25 atom, its electrons and all
+    kind: measured
+    source: {key: ame-2020, where: "table I, 25 Mg, atomic mass in micro-u, line 552", text: "24 985836.97"}
+
+  - name: magnesium-25-percent
+    value: 10.003
+    unit: "%"
+    says: the share of solar-system magnesium atoms that are magnesium 25, 4.56 Ga ago
+    kind: measured
+    source: {key: lodders-2009, where: "table 10, page 33", text: "12 Mg 25 10.003"}
+
+  - name: magnesium-26-daltons
+    value: 25.98259297
+    unit: Da
+    says: the mass of a magnesium 26 atom, its electrons and all
+    kind: measured
+    source: {key: ame-2020, where: "table I, 26 Mg, atomic mass in micro-u, line 574", text: "25 982592.97"}
+
+  - name: magnesium-26-percent
+    value: 11.005
+    unit: "%"
+    says: the share of solar-system magnesium atoms that are magnesium 26, 4.56 Ga ago
+    kind: measured
+    source: {key: lodders-2009, where: "table 10, page 33", text: "12 Mg 26 11.005"}
+
+  - name: aluminium-27-daltons
+    value: 26.98153841
+    unit: Da
+    says: the mass of an aluminium 27 atom, its electrons and all
+    kind: measured
+    source: {key: ame-2020, where: "table I, 27 Al, atomic mass in micro-u, line 585", text: "26 981538.41"}
+
+  - name: aluminium-27-percent
+    value: 100
+    unit: "%"
+    says: the share of solar-system aluminium atoms that are aluminium 27, 4.56 Ga ago
+    kind: measured
+    source: {key: lodders-2009, where: "table 10, page 33", text: "13 Al 27 100"}
+
+  - name: silicon-28-daltons
+    value: 27.9769265344
+    unit: Da
+    says: the mass of a silicon 28 atom, its electrons and all
+    kind: measured
+    source: {key: ame-2020, where: "table I, 28 Si, atomic mass in micro-u, line 596", text: "27 976926.5344"}
+
+  - name: silicon-28-percent
+    value: 92.230
+    unit: "%"
+    says: the share of solar-system silicon atoms that are silicon 28, 4.56 Ga ago
+    kind: measured
+    source: {key: lodders-2009, where: "table 10, page 33", text: "14 Si 28 92.230"}
+
+  - name: silicon-29-daltons
+    value: 28.9764946643
+    unit: Da
+    says: the mass of a silicon 29 atom, its electrons and all
+    kind: measured
+    source: {key: ame-2020, where: "table I, 29 Si, atomic mass in micro-u, line 606", text: "28 976494.6643"}
+
+  - name: silicon-29-percent
+    value: 4.683
+    unit: "%"
+    says: the share of solar-system silicon atoms that are silicon 29, 4.56 Ga ago
+    kind: measured
+    source: {key: lodders-2009, where: "table 10, page 33", text: "14 Si 29 4.683"}
+
+  - name: silicon-30-daltons
+    value: 29.973770137
+    unit: Da
+    says: the mass of a silicon 30 atom, its electrons and all
+    kind: measured
+    source: {key: ame-2020, where: "table I, 30 Si, atomic mass in micro-u, line 617", text: "29 973770.137"}
+
+  - name: silicon-30-percent
+    value: 3.087
+    unit: "%"
+    says: the share of solar-system silicon atoms that are silicon 30, 4.56 Ga ago
+    kind: measured
+    source: {key: lodders-2009, where: "table 10, page 33", text: "14 Si 30 3.087"}
+
+  - name: sulfur-32-daltons
+    value: 31.9720711735
+    unit: Da
+    says: the mass of a sulfur 32 atom, its electrons and all
+    kind: measured
+    source: {key: ame-2020, where: "table I, 32 S, atomic mass in micro-u, line 654", text: "31 972071.1735"}
+
+  - name: sulfur-32-percent
+    value: 95.018
+    unit: "%"
+    says: the share of solar-system sulfur atoms that are sulfur 32, 4.56 Ga ago
+    kind: measured
+    source: {key: lodders-2009, where: "table 10, page 33", text: "16 S 32 95.018"}
+
+  - name: sulfur-33-daltons
+    value: 32.9714589086
+    unit: Da
+    says: the mass of a sulfur 33 atom, its electrons and all
+    kind: measured
+    source: {key: ame-2020, where: "table I, 33 S, atomic mass in micro-u, line 665", text: "32 971458.9086"}
+
+  - name: sulfur-33-percent
+    value: 0.75
+    unit: "%"
+    says: the share of solar-system sulfur atoms that are sulfur 33, 4.56 Ga ago
+    kind: measured
+    source: {key: lodders-2009, where: "table 10, page 33", text: "16 S 33 0.75"}
+
+  - name: sulfur-34-daltons
+    value: 33.96786701
+    unit: Da
+    says: the mass of a sulfur 34 atom, its electrons and all
+    kind: measured
+    source: {key: ame-2020, where: "table I, 34 S, atomic mass in micro-u, line 677", text: "33 967867.01"}
+
+  - name: sulfur-34-percent
+    value: 4.215
+    unit: "%"
+    says: the share of solar-system sulfur atoms that are sulfur 34, 4.56 Ga ago
+    kind: measured
+    source: {key: lodders-2009, where: "table 10, page 33", text: "16 S 34 4.215"}
+
+  - name: sulfur-36-daltons
+    value: 35.96708069
+    unit: Da
+    says: the mass of a sulfur 36 atom, its electrons and all
+    kind: measured
+    source: {key: ame-2020, where: "table I, 36 S, atomic mass in micro-u, line 713", text: "35 967080.69"}
+
+  - name: sulfur-36-percent
+    value: 0.017
+    unit: "%"
+    says: the share of solar-system sulfur atoms that are sulfur 36, 4.56 Ga ago
+    kind: measured
+    source: {key: lodders-2009, where: "table 10, page 33", text: "16 S 36 0.017"}
+
+  - name: calcium-40-daltons
+    value: 39.962590851
+    unit: Da
+    says: the mass of a calcium 40 atom, its electrons and all
+    kind: measured
+    source: {key: ame-2020, where: "table I, 40 Ca, atomic mass in micro-u, line 781", text: "39 962590.851"}
+
+  - name: calcium-40-percent
+    value: 96.941
+    unit: "%"
+    says: the share of solar-system calcium atoms that are calcium 40, 4.56 Ga ago
+    kind: measured
+    source: {key: lodders-2009, where: "table 10, page 33", text: "20 Ca 40 96.941"}
+
+  - name: calcium-42-daltons
+    value: 41.95861778
+    unit: Da
+    says: the mass of a calcium 42 atom, its electrons and all
+    kind: measured
+    source: {key: ame-2020, where: "table I, 42 Ca, atomic mass in micro-u, line 807", text: "41 958617.78"}
+
+  - name: calcium-42-percent
+    value: 0.647
+    unit: "%"
+    says: the share of solar-system calcium atoms that are calcium 42, 4.56 Ga ago
+    kind: measured
+    source: {key: lodders-2009, where: "table 10, page 33", text: "20 Ca 42 0.647"}
+
+  - name: calcium-43-daltons
+    value: 42.95876638
+    unit: Da
+    says: the mass of a calcium 43 atom, its electrons and all
+    kind: measured
+    source: {key: ame-2020, where: "table I, 43 Ca, atomic mass in micro-u, line 820", text: "42 958766.38"}
+
+  - name: calcium-43-percent
+    value: 0.135
+    unit: "%"
+    says: the share of solar-system calcium atoms that are calcium 43, 4.56 Ga ago
+    kind: measured
+    source: {key: lodders-2009, where: "table 10, page 33", text: "20 Ca 43 0.135"}
+
+  - name: calcium-44-daltons
+    value: 43.9554815
+    unit: Da
+    says: the mass of a calcium 44 atom, its electrons and all
+    kind: measured
+    source: {key: ame-2020, where: "table I, 44 Ca, atomic mass in micro-u, line 846", text: "43 955481.5"}
+
+  - name: calcium-44-percent
+    value: 2.086
+    unit: "%"
+    says: the share of solar-system calcium atoms that are calcium 44, 4.56 Ga ago
+    kind: measured
+    source: {key: lodders-2009, where: "table 10, page 33", text: "20 Ca 44 2.086"}
+
+  - name: calcium-46-daltons
+    value: 45.9536877
+    unit: Da
+    says: the mass of a calcium 46 atom, its electrons and all
+    kind: measured
+    source: {key: ame-2020, where: "table I, 46 Ca, atomic mass in micro-u, line 872", text: "45 953687.7"}
+
+  - name: calcium-46-percent
+    value: 0.004
+    unit: "%"
+    says: the share of solar-system calcium atoms that are calcium 46, 4.56 Ga ago
+    kind: measured
+    source: {key: lodders-2009, where: "table 10, page 33", text: "20 Ca 46 0.004"}
+
+  - name: calcium-48-daltons
+    value: 47.952522654
+    unit: Da
+    says: the mass of a calcium 48 atom, its electrons and all
+    kind: measured
+    source: {key: ame-2020, where: "table I, 48 Ca, atomic mass in micro-u, line 911", text: "47 952522.654"}
+
+  - name: calcium-48-percent
+    value: 0.187
+    unit: "%"
+    says: the share of solar-system calcium atoms that are calcium 48, 4.56 Ga ago
+    kind: measured
+    source: {key: lodders-2009, where: "table 10, page 33", text: "20 Ca 48 0.187"}
+
+  - name: titanium-46-daltons
+    value: 45.95262636
+    unit: Da
+    says: the mass of a titanium 46 atom, its electrons and all
+    kind: measured
+    source: {key: ame-2020, where: "table I, 46 Ti, atomic mass in micro-u, line 874", text: "45 952626.36"}
+
+  - name: titanium-46-percent
+    value: 8.249
+    unit: "%"
+    says: the share of solar-system titanium atoms that are titanium 46, 4.56 Ga ago
+    kind: measured
+    source: {key: lodders-2009, where: "table 10, page 33", text: "22 Ti 46 8.249"}
+
+  - name: titanium-47-daltons
+    value: 46.95175749
+    unit: Da
+    says: the mass of a titanium 47 atom, its electrons and all
+    kind: measured
+    source: {key: ame-2020, where: "table I, 47 Ti, atomic mass in micro-u, line 887", text: "46 951757.49"}
+
+  - name: titanium-47-percent
+    value: 7.437
+    unit: "%"
+    says: the share of solar-system titanium atoms that are titanium 47, 4.56 Ga ago
+    kind: measured
+    source: {key: lodders-2009, where: "table 10, page 33", text: "22 Ti 47 7.437"}
+
+  - name: titanium-48-daltons
+    value: 47.94794068
+    unit: Da
+    says: the mass of a titanium 48 atom, its electrons and all
+    kind: measured
+    source: {key: ame-2020, where: "table I, 48 Ti, atomic mass in micro-u, line 913", text: "47 947940.68"}
+
+  - name: titanium-48-percent
+    value: 73.72
+    unit: "%"
+    says: the share of solar-system titanium atoms that are titanium 48, 4.56 Ga ago
+    kind: measured
+    source: {key: lodders-2009, where: "table 10, page 33", text: "22 Ti 48 73.72"}
+
+  - name: titanium-49-daltons
+    value: 48.94786439
+    unit: Da
+    says: the mass of a titanium 49 atom, its electrons and all
+    kind: measured
+    source: {key: ame-2020, where: "table I, 49 Ti, atomic mass in micro-u, line 927", text: "48 947864.39"}
+
+  - name: titanium-49-percent
+    value: 5.409
+    unit: "%"
+    says: the share of solar-system titanium atoms that are titanium 49, 4.56 Ga ago
+    kind: measured
+    source: {key: lodders-2009, where: "table 10, page 33", text: "22 Ti 49 5.409"}
+
+  - name: titanium-50-daltons
+    value: 49.94478562
+    unit: Da
+    says: the mass of a titanium 50 atom, its electrons and all
+    kind: measured
+    source: {key: ame-2020, where: "table I, 50 Ti, atomic mass in micro-u, line 940", text: "49 944785.62"}
+
+  - name: titanium-50-percent
+    value: 5.185
+    unit: "%"
+    says: the share of solar-system titanium atoms that are titanium 50, 4.56 Ga ago
+    kind: measured
+    source: {key: lodders-2009, where: "table 10, page 33", text: "22 Ti 50 5.185"}
+
+  - name: chromium-50-daltons
+    value: 49.94604221
+    unit: Da
+    says: the mass of a chromium 50 atom, its electrons and all
+    kind: measured
+    source: {key: ame-2020, where: "table I, 50 Cr, atomic mass in micro-u, line 942", text: "49 946042.21"}
+
+  - name: chromium-50-percent
+    value: 4.3452
+    unit: "%"
+    says: the share of solar-system chromium atoms that are chromium 50, 4.56 Ga ago
+    kind: measured
+    source: {key: lodders-2009, where: "table 10, page 33", text: "24 Cr 50 4.3452"}
+
+  - name: chromium-52-daltons
+    value: 51.94050471
+    unit: Da
+    says: the mass of a chromium 52 atom, its electrons and all
+    kind: measured
+    source: {key: ame-2020, where: "table I, 52 Cr, atomic mass in micro-u, line 981", text: "51 940504.71"}
+
+  - name: chromium-52-percent
+    value: 83.7895
+    unit: "%"
+    says: the share of solar-system chromium atoms that are chromium 52, 4.56 Ga ago
+    kind: measured
+    source: {key: lodders-2009, where: "table 10, page 33", text: "24 Cr 52 83.7895"}
+
+  - name: chromium-53-daltons
+    value: 52.9406463
+    unit: Da
+    says: the mass of a chromium 53 atom, its electrons and all
+    kind: measured
+    source: {key: ame-2020, where: "table I, 53 Cr, atomic mass in micro-u, line 994", text: "52 940646.30"}
+
+  - name: chromium-53-percent
+    value: 9.5006
+    unit: "%"
+    says: the share of solar-system chromium atoms that are chromium 53, 4.56 Ga ago
+    kind: measured
+    source: {key: lodders-2009, where: "table 10, page 33", text: "24 Cr 53 9.5006"}
+
+  - name: chromium-54-daltons
+    value: 53.93887736
+    unit: Da
+    says: the mass of a chromium 54 atom, its electrons and all
+    kind: measured
+    source: {key: ame-2020, where: "table I, 54 Cr, atomic mass in micro-u, line 1007", text: "53 938877.36"}
+
+  - name: chromium-54-percent
+    value: 2.3647
+    unit: "%"
+    says: the share of solar-system chromium atoms that are chromium 54, 4.56 Ga ago
+    kind: measured
+    source: {key: lodders-2009, where: "table 10, page 33", text: "24 Cr 54 2.3647"}
+
+  - name: iron-54-daltons
+    value: 53.9396082
+    unit: Da
+    says: the mass of an iron 54 atom, its electrons and all
+    kind: measured
+    source: {key: ame-2020, where: "table I, 54 Fe, atomic mass in micro-u, line 1009", text: "53 939608.2"}
+
+  - name: iron-54-percent
+    value: 5.845
+    unit: "%"
+    says: the share of solar-system iron atoms that are iron 54, 4.56 Ga ago
+    kind: measured
+    source: {key: lodders-2009, where: "table 10, page 33", text: "26 Fe 54 5.845"}
+
+  - name: iron-56-daltons
+    value: 55.93493554
+    unit: Da
+    says: the mass of an iron 56 atom, its electrons and all
+    kind: measured
+    source: {key: ame-2020, where: "table I, 56 Fe, atomic mass in micro-u, line 1048", text: "55 934935.54"}
+
+  - name: iron-56-percent
+    value: 91.754
+    unit: "%"
+    says: the share of solar-system iron atoms that are iron 56, 4.56 Ga ago
+    kind: measured
+    source: {key: lodders-2009, where: "table 10, page 33", text: "26 Fe 56 91.754"}
+
+  - name: iron-57-daltons
+    value: 56.93539195
+    unit: Da
+    says: the mass of an iron 57 atom, its electrons and all
+    kind: measured
+    source: {key: ame-2020, where: "table I, 57 Fe, atomic mass in micro-u, line 1062", text: "56 935391.95"}
+
+  - name: iron-57-percent
+    value: 2.1191
+    unit: "%"
+    says: the share of solar-system iron atoms that are iron 57, 4.56 Ga ago
+    kind: measured
+    source: {key: lodders-2009, where: "table 10, page 33", text: "26 Fe 57 2.1191"}
+
+  - name: iron-58-daltons
+    value: 57.9332736
+    unit: Da
+    says: the mass of an iron 58 atom, its electrons and all
+    kind: measured
+    source: {key: ame-2020, where: "table I, 58 Fe, atomic mass in micro-u, line 1076", text: "57 933273.6"}
+
+  - name: iron-58-percent
+    value: 0.2819
+    unit: "%"
+    says: the share of solar-system iron atoms that are iron 58, 4.56 Ga ago
+    kind: measured
+    source: {key: lodders-2009, where: "table 10, page 33", text: "26 Fe 58 0.2819"}
+
+  - name: nickel-58-daltons
+    value: 57.9353417
+    unit: Da
+    says: the mass of a nickel 58 atom, its electrons and all
+    kind: measured
+    source: {key: ame-2020, where: "table I, 58 Ni, atomic mass in micro-u, line 1078", text: "57 935341.7"}
+
+  - name: nickel-58-percent
+    value: 68.0769
+    unit: "%"
+    says: the share of solar-system nickel atoms that are nickel 58, 4.56 Ga ago
+    kind: measured
+    source: {key: lodders-2009, where: "table 10, page 33", text: "28 Ni 58 68.0769"}
+
+  - name: nickel-60-daltons
+    value: 59.9307851
+    unit: Da
+    says: the mass of a nickel 60 atom, its electrons and all
+    kind: measured
+    source: {key: ame-2020, where: "table I, 60 Ni, atomic mass in micro-u, line 1120", text: "59 930785.1"}
+
+  - name: nickel-60-percent
+    value: 26.2231
+    unit: "%"
+    says: the share of solar-system nickel atoms that are nickel 60, 4.56 Ga ago
+    kind: measured
+    source: {key: lodders-2009, where: "table 10, page 33", text: "28 Ni 60 26.2231"}
+
+  - name: nickel-61-daltons
+    value: 60.9310548
+    unit: Da
+    says: the mass of a nickel 61 atom, its electrons and all
+    kind: measured
+    source: {key: ame-2020, where: "table I, 61 Ni, atomic mass in micro-u, line 1135", text: "60 931054.8"}
+
+  - name: nickel-61-percent
+    value: 1.1399
+    unit: "%"
+    says: the share of solar-system nickel atoms that are nickel 61, 4.56 Ga ago
+    kind: measured
+    source: {key: lodders-2009, where: "table 10, page 33", text: "28 Ni 61 1.1399"}
+
+  - name: nickel-62-daltons
+    value: 61.9283448
+    unit: Da
+    says: the mass of a nickel 62 atom, its electrons and all
+    kind: measured
+    source: {key: ame-2020, where: "table I, 62 Ni, atomic mass in micro-u, line 1149", text: "61 928344.8"}
+
+  - name: nickel-62-percent
+    value: 3.6345
+    unit: "%"
+    says: the share of solar-system nickel atoms that are nickel 62, 4.56 Ga ago
+    kind: measured
+    source: {key: lodders-2009, where: "table 10, page 33", text: "28 Ni 62 3.6345"}
+
+  - name: nickel-64-daltons
+    value: 63.9279662
+    unit: Da
+    says: the mass of a nickel 64 atom, its electrons and all
+    kind: measured
+    source: {key: ame-2020, where: "table I, 64 Ni, atomic mass in micro-u, line 1190", text: "63 927966.2"}
+
+  - name: nickel-64-percent
+    value: 0.9256
+    unit: "%"
+    says: the share of solar-system nickel atoms that are nickel 64, 4.56 Ga ago
+    kind: measured
+    source: {key: lodders-2009, where: "table 10, page 33", text: "28 Ni 64 0.9256"}

@@ -293,8 +293,10 @@ func TestTheLayoutIsPinned(t *testing.T) {
 // Longitudes are brought into one turn from none to under 360 however
 // they are given. So is a cell's centre.
 func TestLongitudesAreWithinOneTurn(t *testing.T) {
-	for given, want := range map[float64]float64{fullTurn + aside: aside,
-		-aside: fullTurn - aside, none: none} {
+	for given, want := range map[float64]float64{
+		fullTurn + aside: aside,
+		-aside:           fullTurn - aside, none: none,
+	} {
 		place, err := mesh.NewPoint(given, none)
 		if err != nil || place.Lon() != want {
 			t.Errorf("%v: %v, %v", given, place, err)
@@ -388,14 +390,18 @@ func headingOf(place mesh.Point) heading {
 
 // plus is two headings added.
 func (way heading) plus(other heading) heading {
-	return heading{x: way.x + other.x, y: way.y + other.y,
-		z: way.z + other.z}
+	return heading{
+		x: way.x + other.x, y: way.y + other.y,
+		z: way.z + other.z,
+	}
 }
 
 // minus is one heading less another.
 func (way heading) minus(other heading) heading {
-	return heading{x: way.x - other.x, y: way.y - other.y,
-		z: way.z - other.z}
+	return heading{
+		x: way.x - other.x, y: way.y - other.y,
+		z: way.z - other.z,
+	}
 }
 
 // times is a heading scaled.
@@ -405,9 +411,11 @@ func (way heading) times(share float64) heading {
 
 // cross is the heading square to two others, by the right hand.
 func (way heading) cross(other heading) heading {
-	return heading{x: way.y*other.z - way.z*other.y,
+	return heading{
+		x: way.y*other.z - way.z*other.y,
 		y: way.z*other.x - way.x*other.z,
-		z: way.x*other.y - way.y*other.x}
+		z: way.x*other.y - way.y*other.x,
+	}
 }
 
 // dot is how far one heading goes along another.
@@ -477,5 +485,83 @@ func TestPlacesAlongEdgesAreFoundAtEveryDepth(t *testing.T) {
 				}
 			}
 		}
+	}
+}
+
+// Corner names exist for ground made from names alone, the same on a CPU and a
+// GPU (slayer's titan). What that needs, and what these tests hold: one name
+// per corner of the mesh however many cells stand on it, across faces and
+// depths, for ever.
+
+// Every corner of the mesh at a depth has one name, however it is
+// reached: over all twenty faces split three deep, no position holds
+// two names and no name two positions.
+func TestEveryCornerHasOneNameAcrossTheWholeMesh(t *testing.T) {
+	type spot struct{ lon, lat float64 }
+	place := func(p mesh.Point) spot {
+		// corners reached by different paths agree to well under a
+		// millionth of a degree; a tenth of one buckets them together
+		return spot{math.Round(p.Lon() * 1e7), math.Round(p.Lat() * 1e7)}
+	}
+	named := map[spot]uint64{}
+	positioned := map[uint64]spot{}
+	var walk func(cell *mesh.Cell)
+	walk = func(cell *mesh.Cell) {
+		a, b, c := cell.Corners()
+		na, nb, nc := cell.CornerNames()
+		for i, corner := range []mesh.Point{a, b, c} {
+			name := []uint64{na, nb, nc}[i]
+			at := place(corner)
+			if before, seen := named[at]; seen && before != name {
+				t.Fatalf("the corner at %v has names %#x and %#x",
+					corner, before, name)
+			}
+			named[at] = name
+			if before, seen := positioned[name]; seen && before != at {
+				t.Fatalf("the name %#x stands at %v and %v", name,
+					before, at)
+			}
+			positioned[name] = at
+		}
+		if cell.Depth() >= 3 {
+			return
+		}
+		children, err := cell.Children()
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, child := range children {
+			walk(child)
+		}
+	}
+	for _, face := range mesh.Faces() {
+		walk(face)
+	}
+	if len(named) < 12 {
+		t.Fatalf("the walk saw %d corners", len(named))
+	}
+}
+
+// A face's corner names are the icosahedron's twelve, and an edge's
+// middle is named the same from either end.
+func TestCornerNamesBeginAtTheTwelveAndMixAlike(t *testing.T) {
+	seen := map[uint64]bool{}
+	for _, face := range mesh.Faces() {
+		a, b, c := face.CornerNames()
+		for _, name := range []uint64{a, b, c} {
+			if name >= 12 {
+				t.Fatalf("a face stands on corner %#x", name)
+			}
+			seen[name] = true
+		}
+	}
+	if len(seen) != 12 {
+		t.Fatalf("the faces stand on %d corners, want 12", len(seen))
+	}
+	if mesh.EdgeName(3, 9) != mesh.EdgeName(9, 3) {
+		t.Fatal("an edge is named differently from its two ends")
+	}
+	if mesh.EdgeName(3, 9) == mesh.EdgeName(3, 10) {
+		t.Fatal("two edges from one corner share a name")
 	}
 }

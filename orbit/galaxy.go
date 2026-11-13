@@ -144,14 +144,11 @@ func NewMilkyWay(model Model, hole grav.Body) (*MilkyWay, error) {
 		return nil, fmt.Errorf("orbit: a model with the sun %g kpc out"+
 			" circling at %g km/s", model.sun, model.circular)
 	}
-	for _, share := range []float64{
-		model.bulgeShare, model.discShare,
-		model.haloShare,
-	} {
+	for _, share := range []float64{model.bulgeShare, model.discShare,
+		model.haloShare} {
 		if !(share >= nothing) {
-			return nil, fmt.Errorf(
-				"orbit: a model with a part's share"+
-					" of the force %g", share)
+			return nil, fmt.Errorf("orbit: a model with a part's share"+
+				" of the force %g", share)
 		}
 	}
 	force := model.circular * model.circular / model.sun
@@ -235,9 +232,8 @@ type Bulge struct {
 // exponent past any number, and a cut-off that is not positive.
 func newBulge(pull, exponent, cutoff, radius float64) (*Bulge, error) {
 	if !(exponent > -halves) || !(exponent < math.MaxFloat64) {
-		return nil, fmt.Errorf(
-			"orbit: a bulge of exponent %g, past what"+
-				" its well's closed form holds", exponent)
+		return nil, fmt.Errorf("orbit: a bulge of exponent %g, past what"+
+			" its well's closed form holds", exponent)
 	}
 	if !(cutoff > nothing) {
 		return nil, fmt.Errorf("orbit: a bulge cut off at %g kpc",
@@ -313,8 +309,7 @@ func newDisc(pull, scaleLength, height, radius float64) (*Disc, error) {
 			height)
 	}
 	disc := Disc{gm: whole, length: scaleLength, height: height}
-	disc.gm = pull /
-		disc.Pull(PlaceOf(radius, nothing, nothing)).along.norm()
+	disc.gm = pull / disc.Pull(PlaceOf(radius, nothing, nothing)).along.norm()
 	return &disc, nil
 }
 

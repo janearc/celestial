@@ -153,8 +153,10 @@ func (cell Cell) Children() ([]*Cell, error) {
 	}
 	split := make([]*Cell, children)
 	for i := range split {
-		split[i] = &Cell{depth: cell.depth + firstStep, face: cell.face,
-			path: cell.path<<pathBits | uint64(i)}
+		split[i] = &Cell{
+			depth: cell.depth + firstStep, face: cell.face,
+			path: cell.path<<pathBits | uint64(i),
+		}
 	}
 	return split, nil
 }
@@ -166,6 +168,82 @@ func Faces() []*Cell {
 		all[i] = &Cell{face: i}
 	}
 	return all
+}
+
+// CornerNames are the cell's corners as names: whole numbers, one per
+// corner of the mesh however many cells stand on it, reached by the
+// same integer arithmetic from any of them.
+//
+// A face's corners are the icosahedron's twelve, numbered as built;
+// every deeper corner is the middle of an edge, named from the edge's
+// ends by EdgeName. They come in Corners' order.
+//
+// Names exist so ground made up below a map's finest can be derived
+// from a corner's name alone, the same on a CPU and on a GPU.
+//
+// A GPU has no 64-bit floats, so a name taken from a position's bits
+// would not survive the trip; a name from integer arithmetic derives
+// the same on both. Slayer's titan is the asker.
+func (cell Cell) CornerNames() (uint64, uint64, uint64) {
+	icosahedron()
+	on := stoodOn[cell.face]
+	names := [corners]uint64{uint64(on[0]), uint64(on[1]), uint64(on[2])}
+	for taken := range cell.depth {
+		step := cell.depth - firstStep - taken
+		which := cell.path >> (pathBits * step) & lastTwo
+		ab := EdgeName(names[0], names[1])
+		bc := EdgeName(names[1], names[2])
+		ca := EdgeName(names[2], names[0])
+		// the children's corners, in the order split lays them out
+		switch which {
+		case 0:
+			names = [corners]uint64{names[0], ab, ca}
+		case 1:
+			names = [corners]uint64{ab, names[1], bc}
+		case 2:
+			names = [corners]uint64{ca, bc, names[2]}
+		default:
+			names = [corners]uint64{ab, bc, ca}
+		}
+	}
+	return names[0], names[1], names[2]
+}
+
+// corners is how many corners a triangle has. It's defined.
+const corners = 3
+
+// EdgeName is the name of the middle of the edge between two named
+// corners: the ends put in order and mixed one after the other, so it
+// is the same from either end, and from every cell that shares the
+// edge.
+//
+// The ends are ordered and chained, not summed: sums collide among the
+// twelve by arithmetic alone, as three plus nine is four plus eight.
+//
+// Two different edges could still in principle mix to one name; over
+// the 2^64 range, a world asks for far too few corners for that to be
+// seen.
+func EdgeName(one, other uint64) uint64 {
+	if other < one {
+		one, other = other, one
+	}
+	return mixName(mixName(one+nameGolden) + other)
+}
+
+// The numbers a name is mixed with: splitmix64's, as Steele, Lea and
+// Flood published them in 2014.
+const (
+	nameGolden = 0x9e3779b97f4a7c15
+	nameFirst  = 0xbf58476d1ce4e5b9
+	nameSecond = 0x94d049bb133111eb
+)
+
+// mixName is splitmix64's finaliser: every bit of what goes in reaches
+// every bit of what comes out.
+func mixName(bits uint64) uint64 {
+	bits = (bits ^ bits>>30) * nameFirst
+	bits = (bits ^ bits>>27) * nameSecond
+	return bits ^ bits>>31
 }
 
 // Key is the cell as one number. Its depth comes first in the high bits.
@@ -207,6 +285,8 @@ func (cell Cell) Parent() (*Cell, error) {
 	if cell.depth == none {
 		return nil, fmt.Errorf("%w: a face has no parent", errRefused)
 	}
-	return &Cell{depth: cell.depth - firstStep, face: cell.face,
-		path: cell.path >> pathBits}, nil
+	return &Cell{
+		depth: cell.depth - firstStep, face: cell.face,
+		path: cell.path >> pathBits,
+	}, nil
 }

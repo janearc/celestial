@@ -102,7 +102,19 @@ sources:
     sha256: b1c2c0a2e3fc5e6cf4806f23e0e08a35bf66025c9e4a018c632f14a1a3b8df8b
     size: 2702490
     licence: "not stated here: cited, not copied"
-    read: "2026-10-31, table I, from the pdf the atomic mass data centre serves; the title, authors and journal as iop's article page gives them"
+    read: "2026-10-31, table I, from the pdf the atomic mass data centre serves; the title, authors and journal as iop's article page gives them. 2026-11-09: table I again, for the stable isotopes of the thirteen elements package elements weighs, each a research-derived-data.yml entry named element-A-daltons with its line in cited-sources/ame-2020.txt"
+
+  - key: lodders-2009
+    title: "Abundances of the elements in the solar system"
+    by: "Katharina Lodders, Herbert Palme, Hans-Peter Gail"
+    year: 2009
+    in: "Landolt-Börnstein, New Series VI/4B, chapter 4.4, Springer, pages 560 to 630"
+    from: https://arxiv.org/pdf/0901.1149v2
+    doi: https://doi.org/10.1007/978-3-540-88055-4_34
+    sha256: 07b4a01d456894009c535df69f904e4edf7ad68cf3cd5d88a6723306fe9abefa
+    size: 6213641
+    licence: "arXiv's default licence: cited, not copied into code"
+    read: "2026-11-09, table 10 on page 33, atom percent of each stable isotope of the thirteen elements package elements weighs, each a research-derived-data.yml entry named element-A-percent; the isotopes listed are elements.go's stable(); fetched for nilgai's firang 2 by celestial-data papers, the arXiv adapter, and this copy is that file"
 
   - key: planck-2018-vi
     title: "Planck 2018 results. VI. Cosmological parameters"
