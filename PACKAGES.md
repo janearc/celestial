@@ -259,11 +259,17 @@ si.
 
 ### hdf5
 
-the parts of hdf5 the centre's strain files use, and nothing else.
+the parts of hdf5 the centre's strain files use, over
+`github.com/scigolib/hdf5`, and nothing else.
 
 - `hdf5.NewFile(reader, size)`, then `File.Members(path)`,
-  `File.Read(path)` and `File.Attribute(path, name)`
+  `File.Read(path)` and `File.Attribute(path, name)`. NewFile copies the
+  reader to a temporary file and reads the root group, so a damaged file
+  is refused there. `File.Close()` removes the copy: close a File when
+  done
 - `Values.Floats`, `Integers`, `Texts` and `Shape`
+- attributes are read for a dataset, not a group; a dataset's integer of
+  2^53 or more is refused, as scigolib gives those as float64
 
 ### fits
 

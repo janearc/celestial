@@ -1,39 +1,28 @@
-## v0.0.8 12 november
+## v0.0.9 13 november
 
-added:
+breaking:
 
-- elements: mean atomic masses in solar-system matter, for the thirteen
-  elements from hydrogen to nickel: each element's stable isotopes'
-  masses (AME 2020, table I) weighted by their shares of its atoms
-  4.56 Ga ago (Lodders, Palme and Gail 2009, table 10), so the Sun's
-  abundances by number turn into fractions by mass. all 84 numbers are
-  in the research data, each with its line or page and printed text;
-  carbon 12 is the dalton's definition and stays a constant
-- every weight agrees with the standard atomic weights to their printed
-  places (a cross-check, not the source); every refusal fires; the mean
-  lies among its isotopes at 20000 rapid checks. lodders-2009 joins
-  cited-sources
-- grissom/mesh: every corner of the mesh has one whole-numbered name.
-  a face's corners are the icosahedron's twelve, numbered as built; an
-  edge's middle is named from its two ends by EdgeName, the ends put in
-  order and mixed one after the other, not summed, since sums collide
-  among the twelve (three plus nine is four plus eight)
-- names exist so ground made up below a map's finest can be derived
-  from a corner's name alone, the same on a cpu and on a gpu, which has
-  no 64-bit floats to carry a name taken from a position's bits.
-  slayer's titan is the first to use them; the ground it makes for a
-  seed changes when it does. the tests walk all twenty faces three deep
-  and hold one name to one position across the whole mesh, both ways
+- hdf5: a File is closed when done with it. NewFile copies the reader's
+  bytes to a temporary file, since scigolib opens a file by name alone,
+  and File.Close removes the copy
+- hdf5: NewFile reads the root group, so a damaged file is refused
+  there and not at a later read
+- hdf5: the attributes of a group are not read, only a dataset's
+- hdf5: a dataset's integer of 2^53 or more is refused, as scigolib
+  gives those as float64
+- hdf5: a refusal that is scigolib's carries its error, and no longer
+  names the address and the specification's section
 
 changed:
 
-- research: the read notes for the isotope numbers name the
-  research-derived-data.yml entries and elements.go's stable(), not
-  the first draft's elements/isotopes.yaml, which no longer exists
-- go.mod: game is no longer required; nothing in celestial uses it
-- grissom/mesh and orbit's tests: comments and literals laid out to the
-  lint's rules; .mutants and grissom/mesh's picked numbers name the
-  probe and the mesh, not who ran them
+- hdf5: the format is read by github.com/scigolib/hdf5 v0.15.0. the
+  calls are the same: NewFile, Members, Read, Attribute, and a Values'
+  Floats, Integers, Texts and Shape. the strain's samples are the same
+  bit for bit
+
+gone:
+
+- hdf5: celestial's own parser
 
 ## v0.0.5 - v0.0.6 05 november
 

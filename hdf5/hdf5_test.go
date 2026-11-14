@@ -48,17 +48,11 @@ type alone struct {
 	EndAt  int `json:"end of file at"`
 }
 
-// mutation is bytes of the real file changed at offsets; how the file is
-// then read, and at what path; and the cause, the section of the
-// specification and the address its refusal must name.
+// mutation is bytes of the real file changed at offsets, and why the
+// file is then no file the HDF5 library reads.
 type mutation struct {
 	Why     string   `json:"why"`
 	Changes []change `json:"changes"`
-	Through string   `json:"through"`
-	Path    string   `json:"path"`
-	Cause   string   `json:"cause"`
-	Section string   `json:"section"`
-	Address uint64   `json:"address"`
 }
 
 // reads is what the property reads of the file: groups' members,
@@ -99,7 +93,8 @@ func fileBytes(test *testing.T) []byte {
 	return raw
 }
 
-// opened is the HDF5 file of some bytes, or the test stops.
+// opened is the HDF5 file of some bytes, closed when the test ends, or
+// the test stops.
 func opened(test *testing.T, raw []byte) *hdf5.File {
 	test.Helper()
 	size := int64(len(raw))
@@ -107,6 +102,11 @@ func opened(test *testing.T, raw []byte) *hdf5.File {
 	if err != nil {
 		test.Fatal(err)
 	}
+	test.Cleanup(func() {
+		if err := file.Close(); err != nil {
+			test.Error(err)
+		}
+	})
 	return file
 }
 
@@ -133,10 +133,8 @@ func attribute(test *testing.T, file *hdf5.File, path,
 
 // The counts and places these tests use, each defined.
 const (
-	scalar     = 0   // defined: a scalar has no dimensions
-	one        = 1   // defined by counting
-	firstValue = 0   // defined by a slice's order
-	nothing    = 0.0 // defined by the scale
+	one        = 1 // defined by counting
+	firstValue = 0 // defined by a slice's order
 )
 
 // The file's groups and their members are the centre's layout.

@@ -4,100 +4,132 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
+	"slices"
 	"strings"
+
+	theirs "github.com/scigolib/hdf5"
 )
 
-// File reads on demand from its io.ReaderAt, retaining the parsed superblock
-// rather than copying the whole file.
+// File is an HDF5 file, opened by scigolib's reader from a copy of the
+// caller's bytes.
 type File struct {
-	from  *source
-	super *superblock
+	held *theirs.File
+	copy string
 }
 
-// noSize is no bytes at all. Defined: a file shorter than nothing is none.
-const noSize = 0
+// The sizes a copy is made with, and what a search that finds nothing
+// gives.
+const (
+	noBytes  = 0       // defined: a count of nothing
+	block    = 1 << 20 // chosen: a mebibyte is copied at a time
+	notThere = -1      // defined by slices.IndexFunc: no such element
+)
 
-// NewFile validates a reader and byte length as a supported HDF5 file. Negative
-// sizes, missing signatures, and unsupported format features return an error
-// and no File. Format errors identify the feature and its location.
+// NewFile opens the size bytes of a reader as an HDF5 file. Bytes that
+// are no HDF5 file, or one their package does not read, give its error
+// and no File. Close the File when done with it.
 func NewFile(reader io.ReaderAt, size int64) (*File, error) {
-	if size < noSize {
-		return nil, fmt.Errorf("hdf5: a file cannot be %d bytes long",
-			size)
+	if size < noBytes {
+		return nil, fmt.Errorf("hdf5: a file of %d bytes", size)
 	}
-	from := &source{reader: reader, size: uint64(size)}
-	super, err := readSuperblock(from)
+	name, err := copied(reader, size)
 	if err != nil {
 		return nil, err
 	}
-	return &File{from: from, super: super}, nil
+	held, err := theirs.Open(name)
+	if err != nil {
+		return nil, errors.Join(fmt.Errorf("hdf5: %w", err),
+			os.Remove(name))
+	}
+	return &File{held: held, copy: name}, nil
 }
 
-// pathSeparator joins the names of a path. Defined by HDF5's paths.
-const pathSeparator = "/"
+// copied writes the size bytes of a reader to a temporary file and gives
+// its name. Their package opens a file by name alone; when it opens a
+// reader, this copy goes.
+func copied(reader io.ReaderAt, size int64) (string, error) {
+	file, err := os.CreateTemp("", "celestial-*.hdf5")
+	if err != nil {
+		return "", fmt.Errorf("hdf5: copying the file: %w", err)
+	}
+	err = errors.Join(copyTo(file, reader, size), file.Close())
+	if err != nil {
+		return "", errors.Join(err, os.Remove(file.Name()))
+	}
+	return file.Name(), nil
+}
 
-// resolve finds an object header by slash-separated path. Empty path and /
-// identify the root group.
-func (file *File) resolve(path string) (*object, error) {
-	at := file.super.rootHeader
-	walked := ""
-	trimmed := strings.Trim(path, pathSeparator)
-	for _, name := range strings.Split(trimmed, pathSeparator) {
+// copyTo writes a reader's size bytes to a file, a block at a time. A
+// reader that gives fewer bytes than it is asked for is the file cut
+// short, and one that fails is its own failure.
+func copyTo(file io.Writer, reader io.ReaderAt, size int64) error {
+	part := make([]byte, min(size, block))
+	for at := int64(noBytes); at < size; at += int64(len(part)) {
+		part = part[:min(size-at, block)]
+		count, err := reader.ReadAt(part, at)
+		if count < len(part) {
+			if err == nil || errors.Is(err, io.EOF) {
+				err = io.ErrUnexpectedEOF
+			}
+			return fmt.Errorf("hdf5: reading %d bytes at %#x: %w",
+				len(part), at, err)
+		}
+		if _, err := file.Write(part); err != nil {
+			return fmt.Errorf("hdf5: copying the file: %w", err)
+		}
+	}
+	return nil
+}
+
+// Close closes the file and removes its copy. The caller's reader is
+// left as it was.
+func (file *File) Close() error {
+	return errors.Join(file.held.Close(), os.Remove(file.copy))
+}
+
+// resolve is the object at a path from the root; an empty path and / are
+// the root. A name a group does not hold, and a path through what is no
+// group, are not found.
+func (file *File) resolve(path string) (theirs.Object, error) {
+	var found theirs.Object = file.held.Root()
+	for name := range strings.SplitSeq(strings.Trim(path, "/"), "/") {
 		if name == "" {
 			continue
 		}
-		parent, err := readObject(file.from, at)
-		if err != nil {
-			return nil, err
+		group, isGroup := found.(*theirs.Group)
+		if !isGroup {
+			return nil, fmt.Errorf("hdf5: not found: %q", path)
 		}
-		links, err := file.groupLinks(parent)
-		if errors.Is(err, errNotGroup) {
-			return nil, fmt.Errorf("hdf5: not found: %q is no "+
-				"group, so holds no %q", pathSeparator+walked,
-				name)
+		children := group.Children()
+		at := slices.IndexFunc(children, func(each theirs.Object) bool {
+			return each.Name() == name
+		})
+		if at == notThere {
+			return nil, fmt.Errorf("hdf5: not found: %q", path)
 		}
-		if err != nil {
-			return nil, fmt.Errorf("%q: %w", walked, err)
-		}
-		at, err = findLink(links, name)
-		if err != nil {
-			return nil, fmt.Errorf("%q in %q: %w", name,
-				pathSeparator+walked, err)
-		}
-		walked += pathSeparator + name
+		found = children[at]
 	}
-	return readObject(file.from, at)
+	return found, nil
 }
 
-// noAddress is what findLink gives beside a refusal. Defined: none.
-const noAddress = 0
-
-// findLink finds a named group member’s object-header address.
-func findLink(links []link, name string) (uint64, error) {
-	for _, member := range links {
-		if member.name == name {
-			return member.header, nil
-		}
+// Members is the names a group holds, sorted. An empty path and / are the
+// root. A path that is not there, or is no group, gives an error and no
+// names.
+func (file *File) Members(path string) ([]string, error) {
+	found, err := file.resolve(path)
+	if err != nil {
+		return nil, err
 	}
-	return noAddress, errors.New("hdf5: not found: no member of that name")
-}
-
-// errNotGroup is what groupLinks gives for an object with no members to
-// list. Members checks for it, and then says the path is not found.
-var errNotGroup = errors.New("hdf5: not that kind of value: not a group")
-
-// groupLinks lists an old-style group through its symbol table message. An
-// object without that message is not a supported group.
-func (file *File) groupLinks(group *object) ([]link, error) {
-	for _, msg := range group.messages {
-		if msg.kind != messageSymbolTable {
-			continue
-		}
-		table, err := parseSymbolTable(msg)
-		if err != nil {
-			return nil, err
-		}
-		return file.from.members(*table, file.super.leafK)
+	group, isGroup := found.(*theirs.Group)
+	if !isGroup {
+		return nil, fmt.Errorf("hdf5: not that kind of value: "+
+			"%q is no group", path)
 	}
-	return nil, errNotGroup
+	names := make([]string, noBytes, len(group.Children()))
+	for _, child := range group.Children() {
+		names = append(names, child.Name())
+	}
+	slices.Sort(names)
+	return names, nil
 }

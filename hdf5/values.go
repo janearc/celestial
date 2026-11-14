@@ -1,148 +1,242 @@
 package hdf5
 
 import (
-	"bytes"
-	"encoding/binary"
+	"errors"
 	"fmt"
 	"math"
+	"reflect"
+	"slices"
+	"strings"
+
+	theirs "github.com/scigolib/hdf5"
 )
 
-// values stores typed element bytes in little-endian C order.
-type values struct {
-	typ datatype
-	raw []byte
+// Values is what a dataset or an attribute holds: its shape, and its
+// elements as the one kind they are.
+type Values struct {
+	shape    []uint64
+	floats   []float64
+	integers []int64
+	texts    []string
 }
 
-// element is the bytes of an element, by its place.
-func (held values) element(place int) []byte {
-	size := held.typ.size
-	return held.raw[place*size : (place+oneElement)*size]
-}
+// exact is the size from which a float64 no longer holds every integer:
+// 2^53. Defined by the 53-bit significand of IEEE 754's binary64.
+const exact = 1 << 53
 
-// count is how many elements there are.
-func (held values) count() int { return len(held.raw) / held.typ.size }
-
-// float64s decodes floats in file order; binary32 widens exactly.
-// Non-floating-point elements return an error.
-func (held values) float64s() ([]float64, error) {
-	if held.typ.class != floatClass {
-		return nil, fmt.Errorf("hdf5: not that kind of value: %s is "+
-			"not a floating-point type", held.typ)
+// Read is the values of the dataset at a path such as strain/Strain. A
+// path that is not there, one that is no dataset, and a dataset their
+// package does not read each give an error and no values.
+func (file *File) Read(path string) (*Values, error) {
+	found, err := file.resolve(path)
+	if err != nil {
+		return nil, err
 	}
-	out := make([]float64, held.count())
-	for place := range out {
-		bits := held.element(place)
-		if held.typ.size == eightWide {
-			word := binary.LittleEndian.Uint64(bits)
-			out[place] = math.Float64frombits(word)
-			continue
+	dataset, isDataset := found.(*theirs.Dataset)
+	if !isDataset {
+		return nil, fmt.Errorf("hdf5: not that kind of value: "+
+			"%q is no dataset", path)
+	}
+	held, err := valuesOf(dataset)
+	if err != nil {
+		return nil, fmt.Errorf("hdf5: reading %q: %w", path, err)
+	}
+	return held, nil
+}
+
+// valuesOf reads a dataset whole, as the kind its datatype's class says.
+func valuesOf(dataset *theirs.Dataset) (*Values, error) {
+	shape, err := dataset.Shape()
+	if err != nil {
+		return nil, err
+	}
+	kind, err := dataset.Datatype()
+	if err != nil {
+		return nil, err
+	}
+	held := &Values{shape: shape}
+	switch kind.Class {
+	case theirs.ClassFloat:
+		held.floats, err = floatsOf(dataset)
+	case theirs.ClassInteger:
+		held.integers, err = integersOf(dataset)
+	case theirs.ClassString:
+		held.texts, err = textsOf(dataset, kind.VariableString)
+	default:
+		err = fmt.Errorf("a dataset of class %v is not read",
+			kind.Class)
+	}
+	if err != nil {
+		return nil, err
+	}
+	return held, nil
+}
+
+// never is elements as a slice that is never nil, so that a kind with no
+// elements is told from another kind.
+func never[Element any](elements []Element) []Element {
+	if elements == nil {
+		return []Element{}
+	}
+	return elements
+}
+
+// floatsOf reads a float dataset.
+func floatsOf(dataset *theirs.Dataset) ([]float64, error) {
+	floats, err := dataset.Read()
+	if err != nil {
+		return nil, err
+	}
+	return never(floats), nil
+}
+
+// integersOf reads an integer dataset. Their package gives integers as
+// float64 alone.
+func integersOf(dataset *theirs.Dataset) ([]int64, error) {
+	floats, err := dataset.Read()
+	if err != nil {
+		return nil, err
+	}
+	return wholeNumbers(floats)
+}
+
+// wholeNumbers is floats as the integers they were read from. One of
+// 2^53 or more cannot be told from its neighbours, and is refused.
+func wholeNumbers(floats []float64) ([]int64, error) {
+	integers := make([]int64, noBytes, len(floats))
+	for place, value := range floats {
+		if math.Abs(value) >= exact {
+			return nil, fmt.Errorf("integer %d reads as %g, "+
+				"too large to be exact", place, value)
 		}
-		word := binary.LittleEndian.Uint32(bits)
-		out[place] = float64(math.Float32frombits(word))
+		integers = append(integers, int64(value))
 	}
-	return out, nil
+	return integers, nil
 }
 
-// The parts of a two's complement integer's sign, each defined by it.
-const (
-	signBit  = 0x80 // defined: the top bit of a byte
-	allOnes  = ^uint64(pastEnd)
-	lastByte = 1 // defined: the top byte is size less one
-)
-
-// integer widens a supported stored integer to 64 bits, sign-extending when the
-// datatype is signed.
-func (held values) integer(place int) uint64 {
-	var word [eightWide]byte
-	size := held.typ.size
-	copy(word[:], held.element(place))
-	got := binary.LittleEndian.Uint64(word[:])
-	if held.typ.signed && word[size-lastByte]&signBit != noFlag {
-		got |= allOnes << (uint(size) * bitsPerByte)
-	}
-	return got
-}
-
-// int64s decodes integer elements. Other types and unsigned values above
-// int64’s maximum return an error.
-func (held values) int64s() ([]int64, error) {
-	if held.typ.class != integerClass {
-		return nil, fmt.Errorf("hdf5: not that kind of value: %s is "+
-			"not an integer type", held.typ)
-	}
-	out := make([]int64, held.count())
-	for place := range out {
-		got := held.integer(place)
-		if !held.typ.signed && got > math.MaxInt64 {
-			return nil, fmt.Errorf("hdf5: not that kind of "+
-				"value: element %d, %d, is more than an int64 "+
-				"holds", place, got)
-		}
-		out[place] = int64(got)
-	}
-	return out, nil
-}
-
-// strings decodes fixed strings using their padding rule and variable strings
-// through the global heap. Other element types return an error.
-func (held values) strings(from *source) ([]string, error) {
-	if held.typ.class != stringClass {
-		return nil, fmt.Errorf("hdf5: not that kind of value: %s is "+
-			"not a string type", held.typ)
-	}
-	out := make([]string, held.count())
-	heap := newGlobalHeap(from)
-	for place := range out {
-		element := held.element(place)
-		if !held.typ.variable {
-			out[place] = held.typ.fixedText(element)
-			continue
-		}
-		text, err := variableString(heap, element)
+// textsOf reads a string dataset. Their ReadStrings refuses a string of
+// variable length, so its bytes are read and made text here, without the
+// zero bytes that end them.
+func textsOf(dataset *theirs.Dataset, variable bool) ([]string, error) {
+	if !variable {
+		texts, err := dataset.ReadStrings()
 		if err != nil {
 			return nil, err
 		}
-		out[place] = text
+		return never(texts), nil
 	}
-	return out, nil
-}
-
-// spaces is the byte a space-padded string pads with. Defined by
-// IV.A.2.d String.
-const spaces = " "
-
-// fixedText removes null or space padding according to the fixed-string
-// datatype (IV.A.2.d, String).
-func (kind datatype) fixedText(element []byte) string {
-	if kind.padding == spacePadded {
-		return string(bytes.TrimRight(element, spaces))
-	}
-	if end := bytes.IndexByte(element, nameEnd); end != notFound {
-		element = element[:end]
-	}
-	return string(element)
-}
-
-// noText is a variable-length string of no bytes. Defined by III.E.
-const noText = 0
-
-// variableString resolves a stored byte length, global-heap address, and object
-// index to text (IV.A.2.d, Variable-Length; III.E).
-func variableString(heap *globalHeap, element []byte) (string, error) {
-	walk := &cursor{data: element}
-	length, collectionAt := uint64(walk.u32()), walk.u64()
-	index := walk.u32()
-	if length == noText {
-		return "", nil
-	}
-	object, err := heap.object(collectionAt, index)
+	raw, err := dataset.ReadVLenBytes()
 	if err != nil {
-		return "", err
+		return nil, err
 	}
-	if length > uint64(len(object)) {
-		return "", fmt.Errorf("hdf5: file is damaged: a string of %d "+
-			"bytes in an object of %d, at address %#x (spec "+
-			"III.E)", length, len(object), collectionAt)
+	texts := make([]string, noBytes, len(raw))
+	for _, each := range raw {
+		texts = append(texts, strings.TrimRight(string(each), "\x00"))
 	}
-	return string(object[:length]), nil
+	return texts, nil
+}
+
+// Attribute is the values of an attribute of the dataset at a path, such
+// as Xspacing of strain/Strain. A path or a name that is not there gives
+// an error and no values. The attributes of a group are not read.
+func (file *File) Attribute(path, name string) (*Values, error) {
+	found, err := file.resolve(path)
+	if err != nil {
+		return nil, err
+	}
+	dataset, isDataset := found.(*theirs.Dataset)
+	if !isDataset {
+		return nil, fmt.Errorf("hdf5: the attributes of a group "+
+			"are not read: %q", path)
+	}
+	names, err := dataset.ListAttributes()
+	if err != nil {
+		return nil, fmt.Errorf("hdf5: reading %q: %w", path, err)
+	}
+	if !slices.Contains(names, name) {
+		return nil, fmt.Errorf("hdf5: not found: %q of %q", name, path)
+	}
+	value, err := dataset.ReadAttribute(name)
+	if err != nil {
+		return nil, fmt.Errorf("hdf5: reading %q of %q: %w", name, path,
+			err)
+	}
+	return attributeOf(value)
+}
+
+// attributeOf is an attribute's value as Values. Their package gives it
+// as any: one integer, float or text, or a slice of them. A slice of
+// nothing has no kind to be read as, and is refused.
+func attributeOf(value any) (*Values, error) {
+	given := reflect.ValueOf(value)
+	held := &Values{shape: []uint64{}}
+	each := []reflect.Value{given}
+	if given.Kind() == reflect.Slice {
+		held.shape = []uint64{uint64(given.Len())}
+		each = make([]reflect.Value, given.Len())
+		for place := range each {
+			each[place] = given.Index(place)
+		}
+	}
+	if len(each) == noBytes {
+		return nil, errors.New("hdf5: an attribute of no elements " +
+			"is not read")
+	}
+	for _, one := range each {
+		if err := held.take(one); err != nil {
+			return nil, err
+		}
+	}
+	return held, nil
+}
+
+// take adds one element to the values, as the kind it is. An unsigned
+// integer too large for an int64, and any other kind, are refused.
+func (held *Values) take(one reflect.Value) error {
+	switch {
+	case one.CanInt():
+		held.integers = append(held.integers, one.Int())
+	case one.CanUint() && one.Uint() <= math.MaxInt64:
+		held.integers = append(held.integers, int64(one.Uint()))
+	case one.CanFloat():
+		held.floats = append(held.floats, one.Float())
+	case one.Kind() == reflect.String:
+		held.texts = append(held.texts, one.String())
+	default:
+		return fmt.Errorf("hdf5: an attribute's %v is not read", one)
+	}
+	return nil
+}
+
+// Shape is the sizes of the values' dimensions. A scalar has none.
+func (held *Values) Shape() []uint64 { return slices.Clone(held.shape) }
+
+// Floats is the values as floats, in file order. Values of another kind
+// give an error and no floats.
+func (held *Values) Floats() ([]float64, error) {
+	if held.floats == nil {
+		return nil, errors.New("hdf5: not that kind of value: " +
+			"not floats")
+	}
+	return held.floats, nil
+}
+
+// Integers is the values as integers, in file order. Values of another
+// kind give an error and no integers.
+func (held *Values) Integers() ([]int64, error) {
+	if held.integers == nil {
+		return nil, errors.New("hdf5: not that kind of value: " +
+			"not integers")
+	}
+	return held.integers, nil
+}
+
+// Texts is the values as texts, in file order. Values of another kind
+// give an error and no texts.
+func (held *Values) Texts() ([]string, error) {
+	if held.texts == nil {
+		return nil, errors.New("hdf5: not that kind of value: " +
+			"not texts")
+	}
+	return held.texts, nil
 }

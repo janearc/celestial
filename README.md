@@ -22,7 +22,7 @@ briefly, celestial provides:
 - spectra, magnitudes and the atmosphere
 - stars, gravitation, and the kerr hole from libholemath
 - LIGO and Virgo's events and estimates, and the HDF5 their strain is
-  published in, read here
+  published in, read here through scigolib's hdf5
 
 PACKAGES.md is the map: what lives in each package, and the calls you
 build with.

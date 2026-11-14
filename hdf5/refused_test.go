@@ -4,8 +4,8 @@ import (
 	"bytes"
 	"encoding/binary"
 	"errors"
-	"fmt"
 	"io"
+	"os"
 	"strings"
 	"testing"
 
@@ -22,21 +22,31 @@ func opening(raw []byte) (*hdf5.File, error) {
 	return hdf5.NewFile(bytes.NewReader(raw), size)
 }
 
-// The words each cause puts in a refusal, as hdf5 writes them.
+// The words this package's own refusals carry. A refusal their package
+// makes carries theirs.
 const (
-	damaged     = "hdf5: file is damaged"
-	notRead     = "hdf5: part of the format not read"
-	notHDF5     = "hdf5: not an HDF5 file"
 	notFound    = "hdf5: not found"
 	notThatKind = "hdf5: not that kind of value"
+	ofAGroup    = "hdf5: the attributes of a group are not read"
 )
-
-// causes is the words each mutation's cause puts in its refusal.
-var causes = map[string]string{"unsupported": notRead, "corrupt": damaged}
 
 // says is whether an error is one and holds the words.
 func says(err error, words string) bool {
 	return err != nil && strings.Contains(err.Error(), words)
+}
+
+// refused fails the test unless opening some bytes gave an error and no
+// file; a file it did give is closed.
+func refused(test *testing.T, what string, raw []byte) {
+	test.Helper()
+	file, err := opening(raw)
+	if file == nil && err != nil {
+		return
+	}
+	test.Errorf("%s read as a file: %v, %v", what, file, err)
+	if file != nil {
+		file.Close()
+	}
 }
 
 // mutated is the strain file with a mutation's bytes written over it.
@@ -49,69 +59,23 @@ func mutated(test *testing.T, want mutation) []byte {
 	return raw
 }
 
-// refusal is what reading the real file, mutated, the way the mutation
-// says gives: whether it gave a file, members or values, and its error.
-func refusal(test *testing.T, want mutation) (bool, error) {
-	test.Helper()
-	return refusalOf(test, mutated(test, want), want)
-}
-
-// refusalOf is what reading changed bytes the way a mutation says gives.
-func refusalOf(test *testing.T, raw []byte, want mutation) (bool, error) {
-	test.Helper()
-	if want.Through == "open" {
-		file, err := opening(raw)
-		return file != nil, err
-	}
-	file := opened(test, raw)
-	if want.Through == "members" {
-		names, err := file.Members(want.Path)
-		return names != nil, err
-	}
-	values, err := file.Read(want.Path)
-	return values != nil, err
-}
-
-// The anti-test: each field of the real file changed to a value the
-// reader does not read, or that contradicts the file, is refused where
-// the reader meets it, for the cause the expectations name, in words
-// that name the address and the specification's section; and gives
-// nothing.
+// The anti-test: each field of the real file changed to a value that
+// contradicts the file, or that their package does not read, is refused
+// when the file is opened, and gives no file.
 func TestAChangedFileIsRefused(test *testing.T) {
 	for _, want := range expectations(test).Mutations {
-		gave, err := refusal(test, want)
-		where := fmt.Sprintf("at address %#x (spec %s)", want.Address,
-			want.Section)
-		if gave || !says(err, causes[want.Cause]) ||
-			!strings.Contains(err.Error(), where) {
-			test.Errorf("%s: gave %v, %v", want.Why, gave, err)
-		}
-	}
-}
-
-// The test: the real file's superblock alone, its end of file address
-// written as its own length, opens: opening reads the superblock and no
-// further, though its root group's header, at 96, is past the end.
-func TestASuperblockAloneOpens(test *testing.T) {
-	super := expectations(test).Superblock
-	raw := bytes.Clone(fileBytes(test)[:super.Length])
-	binary.LittleEndian.PutUint64(raw[super.EndAt:], uint64(super.Length))
-	if file, err := opening(raw); err != nil || file == nil {
-		test.Errorf("the superblock alone: %v, %v", file, err)
+		refused(test, want.Why, mutated(test, want))
 	}
 }
 
 // The anti-test: the superblock a byte short, its end of file address
-// written as that length, is refused as damaged, and gives no file.
+// written as that length, is refused, and gives no file.
 func TestASuperblockAByteShortIsRefused(test *testing.T) {
 	super := expectations(test).Superblock
 	short := super.Length - one
 	raw := bytes.Clone(fileBytes(test)[:short])
 	binary.LittleEndian.PutUint64(raw[super.EndAt:], uint64(short))
-	if file, err := opening(raw); file != nil ||
-		!says(err, damaged) {
-		test.Errorf("the superblock a byte short: %v, %v", file, err)
-	}
+	refused(test, "the superblock a byte short", raw)
 }
 
 // The property: the real file with any one byte changed opens or is
@@ -142,6 +106,7 @@ func (changes changing) check(test *rapid.T) {
 	if err != nil {
 		return
 	}
+	defer file.Close()
 	for _, path := range changes.reads.Members {
 		names, err := file.Members(path)
 		either(test, path, names, err)
@@ -205,13 +170,11 @@ var errBroken = errors.New("the reader is broken")
 
 // The anti-test: a reader that gives fewer bytes than are asked for is
 // its own error, the file cut short, and one that fails is its failure;
-// neither is a refusal of the file, and neither gives a file.
+// neither gives a file.
 func TestAFailingReaderIsItsOwnError(test *testing.T) {
-	raw := fileBytes(test)
-	size := int64(len(raw))
+	size := int64(len(fileBytes(test)))
 	if file, err := hdf5.NewFile(stingy{}, size); file != nil ||
-		!errors.Is(err, io.ErrUnexpectedEOF) ||
-		says(err, damaged) {
+		!errors.Is(err, io.ErrUnexpectedEOF) {
 		test.Errorf("a stingy reader: %v, %v", file, err)
 	}
 	if file, err := hdf5.NewFile(broken{}, size); file != nil ||
@@ -220,35 +183,16 @@ func TestAFailingReaderIsItsOwnError(test *testing.T) {
 	}
 }
 
-// The anti-test: non-HDF5 bytes, an empty file, a truncated file, and a
-// negative size must return an error and no File.
+// The anti-test: no bytes, words, less than a signature, half the file,
+// a signature alone and a negative size each give an error and no File.
 func TestWhatIsNoFileIsRefused(test *testing.T) {
 	want := expectations(test)
-	if file, err := opening(nil); !says(err, notHDF5) ||
-		file != nil {
-		test.Errorf("no bytes read as a file: %v, %v", file, err)
-	}
-	words := []byte(want.NotHDF5)
-	if file, err := opening(words); !says(err, notHDF5) ||
-		file != nil {
-		test.Errorf("words read as a file: %v, %v", file, err)
-	}
-	short := []byte(want.TooShort)
-	if file, err := opening(short); !says(err, notHDF5) ||
-		file != nil {
-		test.Errorf("%q read as a file: %v, %v", short, file, err)
-	}
 	raw := fileBytes(test)
-	half := raw[:len(raw)/halved]
-	if file, err := opening(half); !says(err, damaged) ||
-		file != nil {
-		test.Errorf("half a file read as one: %v, %v", file, err)
-	}
-	signed := raw[:want.Signature]
-	if file, err := opening(signed); !says(err, damaged) ||
-		file != nil {
-		test.Errorf("a signature alone read as a file: %v, %v", file, err)
-	}
+	refused(test, "no bytes", nil)
+	refused(test, "words", []byte(want.NotHDF5))
+	refused(test, "less than a signature", []byte(want.TooShort))
+	refused(test, "half a file", raw[:len(raw)/halved])
+	refused(test, "a signature alone", raw[:want.Signature])
 	if file, err := hdf5.NewFile(bytes.NewReader(raw),
 		-int64(one)); err == nil || file != nil {
 		test.Errorf("a file of less than no bytes read: %v", file)
@@ -257,14 +201,14 @@ func TestWhatIsNoFileIsRefused(test *testing.T) {
 
 // The anti-test: a byte changed inside the strain's last chunk, a
 // hundred bytes from the file's end, is found by the chunk's checksum or
-// by its inflation; the strain is refused as damaged, and gives no
-// values. The rest of the file still reads.
+// by its inflation; the strain is refused, and gives no values. The rest
+// of the file still reads.
 func TestADamagedChunkIsRefused(test *testing.T) {
 	want := expectations(test)
 	raw := bytes.Clone(fileBytes(test))
 	raw[len(raw)-want.FlippedFrom] ^= flipped
 	file := opened(test, raw)
-	if values, err := file.Read(want.Strain); !says(err, damaged) ||
+	if values, err := file.Read(want.Strain); err == nil ||
 		values != nil {
 		test.Errorf("the damaged strain read: %v, %v", values, err)
 	}
@@ -284,11 +228,12 @@ func TestWhatIsNotThereIsNotFound(test *testing.T) {
 			values != nil {
 			test.Errorf("%q read: %v, %v", path, values, err)
 		}
-		if names, err := file.Members(path); err == nil || names != nil {
+		if names, err := file.Members(path); !says(err, notFound) ||
+			names != nil {
 			test.Errorf("%q has members: %v", path, names)
 		}
-		if values, err := file.Attribute(path, "Xstart"); err == nil ||
-			values != nil {
+		if values, err := file.Attribute(path, "Xstart"); !says(err,
+			notFound) || values != nil {
 			test.Errorf("%q has an Xstart: %v", path, values)
 		}
 	}
@@ -300,8 +245,9 @@ func TestWhatIsNotThereIsNotFound(test *testing.T) {
 	}
 }
 
-// The anti-test: values read as a kind they are not are refused, and a
-// group is no dataset, nor a dataset a group.
+// The anti-test: values read as a kind they are not are refused; a group
+// is no dataset, nor a dataset a group; and a group's attributes are not
+// read.
 func TestTheWrongKindIsRefused(test *testing.T) {
 	want := expectations(test)
 	file := opened(test, fileBytes(test))
@@ -326,4 +272,49 @@ func TestTheWrongKindIsRefused(test *testing.T) {
 	if got, err := file.Members(want.Strain); err == nil || got != nil {
 		test.Errorf("the strain has members: %v", got)
 	}
+	if values, err := file.Attribute("meta", "Xstart"); !says(err,
+		ofAGroup) || values != nil {
+		test.Errorf("a group's attribute read: %v, %v", values, err)
+	}
+}
+
+// The test: opening a file makes one copy of it in the temporary
+// directory, and closing the file removes it. The anti-test: bytes that
+// are refused leave no copy behind.
+func TestCloseRemovesTheCopy(test *testing.T) {
+	test.Setenv("TMPDIR", test.TempDir())
+	file, err := opening(fileBytes(test))
+	if err != nil {
+		test.Fatal(err)
+	}
+	if got := copies(test); got != one {
+		test.Errorf("an open file has %d copies", got)
+	}
+	if err := file.Close(); err != nil || copies(test) != nothingLeft {
+		test.Errorf("closed: %v, with %d copies left", err, copies(test))
+	}
+	refused(test, "words", []byte(expectations(test).NotHDF5))
+	if got := copies(test); got != nothingLeft {
+		test.Errorf("a refused file left %d copies", got)
+	}
+}
+
+// The anti-test: with no temporary directory to copy into, the real file
+// gives an error and no File.
+func TestNowhereToCopyIsRefused(test *testing.T) {
+	test.Setenv("TMPDIR", test.TempDir()+"/not-made")
+	refused(test, "the file, with nowhere to copy it", fileBytes(test))
+}
+
+// nothingLeft is the files an emptied directory holds. Defined.
+const nothingLeft = 0
+
+// copies is how many files the temporary directory holds.
+func copies(test *testing.T) int {
+	test.Helper()
+	entries, err := os.ReadDir(os.TempDir())
+	if err != nil {
+		test.Fatal(err)
+	}
+	return len(entries)
 }

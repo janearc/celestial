@@ -3,6 +3,7 @@ module github.com/janearc/celestial
 go 1.26.10
 
 require (
+	github.com/scigolib/hdf5 v0.15.0
 	go.uber.org/mock v0.6.0
 	pgregory.net/rapid v1.3.0
 )

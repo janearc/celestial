@@ -1,16 +1,19 @@
-// Package hdf5 reads the HDF5 structures used by the open science centre’s
-// strain files, following the HDF5 File Format Specification, version 3.0.
+// Package hdf5 reads the open science centre's strain files. The format
+// itself is read by github.com/scigolib/hdf5; this package is the few
+// calls celestial's users build with, held up by theirs.
 //
-// Supported files have a version 0 superblock with eight-byte offsets and
-// lengths, version 1 object headers and continuations, and old-style groups
-// using version 1 B-trees, symbol table nodes, and local name heaps.
+// A File gives a group's members, a dataset's values and a dataset's
+// attributes, each by a slash-separated path such as strain/Strain.
+// Values are floats, integers or texts, read whole.
 //
-// Datasets and attributes may contain little-endian integers, IEEE binary32
-// and binary64 floats, and fixed- or variable-length strings. Storage may
-// be contiguous or chunked; chunks may use deflate and Fletcher-32, whose
-// checksum is verified.
+// What their package refuses, this one refuses, with their error inside
+// its own. A failed read gives no result.
 //
-// Other features return errors. Errors explain unsupported structures,
-// damaged data, or a missing HDF5 signature in words, with the address and
-// specification section where applicable. Failed reads return no result.
+// Three things here are this package's doing and not the format's.
+// NewFile copies the reader's bytes to a temporary file, since theirs
+// opens a file by name alone, and Close removes the copy.
+//
+// Their package gives a dataset's integers as float64, so an integer of
+// 2^53 or more is refused: it cannot be told from its neighbours. And the
+// attributes of a group are not read, only a dataset's.
 package hdf5
