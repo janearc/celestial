@@ -1,0 +1,27 @@
+# numbers.yaml: the numbers the psf package's tests are held to.
+
+numbers:
+  - name: share-sum
+    value: 1e-3
+    unit: share
+    says: how far a shape's shares over every pixel it reaches may sum from one; a gaussian of 0.8 pixels sampled five to a pixel loses far less to interpolation and to the pixel grid, so this leaves room
+    kind: picked
+    by: celestial's psf tests, 2026-11-07
+  - name: recovered
+    value: 1e-9
+    unit: share
+    says: how far a fit without noise may put a star's light or the background from what made the tile, as a share of the star's light; float64 rounding through a solve of a few unknowns leaves near 1e-13
+    kind: picked
+    by: celestial's psf tests, 2026-11-07
+  - name: pull-spread
+    value: 0.08
+    unit: ratio
+    says: how far the spread of the fit's misses, each over its own error, may stand from one across the noisy tiles; with 2000 tiles the spread of a true spread of one wanders by about 0.016, so this is five times that
+    kind: picked
+    by: celestial's psf tests, 2026-11-07
+  - name: pull-mean
+    value: 0.12
+    unit: ratio
+    says: how far the mean of those misses over their errors may stand from none; with 2000 tiles it wanders by about 0.022, so this is over five times that
+    kind: picked
+    by: celestial's psf tests, 2026-11-07

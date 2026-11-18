@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -26,6 +27,10 @@ const (
 	noScaling   = 0    // defined: a TSCAL of none, which no writer means
 )
 
+// bufferBytes is the most a read holds, and so the widest row a table
+// may have. It's defined here; the tests hold it to testdata/numbers.yaml.
+const bufferBytes = 1 << 26
+
 // The widths of the kinds of column, in bytes, each defined by section
 // 7.3.1's table, as recalled.
 const (
@@ -36,6 +41,7 @@ const (
 	longWidth    = 8 // defined: K, eight bytes
 	singleWidth  = 4 // defined: E, four bytes
 	doubleWidth  = 8 // defined: D, eight bytes
+	textWidth    = 1 // defined: A, a byte a character
 )
 
 // Column is one column of a binary table: its name and unit as the
@@ -49,6 +55,7 @@ type Column struct {
 	scale, zero float64
 	null        int64
 	hasNull     bool
+	dims        []int
 }
 
 // Name is the column's name, its TTYPE.
@@ -63,9 +70,15 @@ func (column Column) Unit() string { return column.unit }
 func (column Column) Kind() byte { return column.kind }
 
 // Count is how many values a row holds in the column: one, or more in a
-// column of many, which is stepped over and not read. Text is one value
-// however many characters it holds.
+// column of many, which Row.Floats reads. Text is one value however many
+// characters it holds.
 func (column Column) Count() int { return column.count }
+
+// Dims is the shape of a cell's values, from the column's TDIM: the
+// length of each axis, the first axis the one that runs fastest in the
+// row, as Row.Floats gives the values. A column with no TDIM has one axis
+// of all its values. A text column's axes are in characters.
+func (column Column) Dims() []int { return slices.Clone(column.dims) }
 
 // Table is a binary table extension in a FITS file: columns of numbers
 // and text in rows of one width, read as they are asked for, a few
@@ -86,28 +99,49 @@ type Table struct {
 // standard sizes. Files with no table are refused, and so is a table
 // whose columns this package does not read.
 func OpenTable(file io.ReaderAt) (*Table, error) {
-	var at int64
+	walk := &walker{file: file}
 	for {
-		section := io.NewSectionReader(file, at, math.MaxInt64)
-		header, err := ReadHeader(section)
-		if errors.Is(err, io.EOF) {
-			return nil, fmt.Errorf("%w: no binary table in the file",
-				errRefused)
+		header, at, err := walk.next()
+		if errors.Is(err, errEnded) {
+			return nil, fmt.Errorf("%w: no binary table in the "+
+				"file", errRefused)
 		}
 		if err != nil {
 			return nil, err
 		}
-		at += headerSize(section)
-		if kind, err := header.Text("XTENSION"); err == nil &&
-			kind == "BINTABLE" {
+		if isTable(header) {
 			return tableOf(file, at, header)
 		}
 		size, err := sizeOf(header)
 		if err != nil {
 			return nil, err
 		}
-		at += padded(size)
+		if err := walk.past(size); err != nil {
+			return nil, err
+		}
 	}
+}
+
+// OpenTableNamed is the binary table in the HDU whose EXTNAME is a name.
+// The first HDU of the name is the one taken. It refuses a name no HDU
+// has, saying the names there are, and an HDU of that name that is no
+// binary table.
+func OpenTableNamed(file io.ReaderAt, name string) (*Table, error) {
+	header, at, err := named(file, name)
+	if err != nil {
+		return nil, err
+	}
+	if !isTable(header) {
+		return nil, fmt.Errorf("%w: the HDU named %q is no binary "+
+			"table", errRefused, name)
+	}
+	return tableOf(file, at, header)
+}
+
+// isTable is whether an HDU is a binary table extension.
+func isTable(header *Header) bool {
+	kind, err := header.Text("XTENSION")
+	return err == nil && kind == "BINTABLE"
 }
 
 // sizeOf is the bytes an HDU's data takes, from its cards.
@@ -120,7 +154,11 @@ func sizeOf(header *Header) (int64, error) {
 	if err != nil {
 		return noPixels, fmt.Errorf("%w: an HDU without NAXIS", errRefused)
 	}
-	lengths, err := axisLengths(header, int(axes))
+	count, err := axesWithin(axes)
+	if err != nil {
+		return noPixels, err
+	}
+	lengths, err := axisLengths(header, count)
 	if err != nil {
 		return noPixels, err
 	}
@@ -128,7 +166,7 @@ func sizeOf(header *Header) (int64, error) {
 	if err != nil {
 		return noPixels, err
 	}
-	return dataSize(header, lengths, width), nil
+	return dataSize(header, lengths, width)
 }
 
 // tableOf is the table an HDU holds, from its cards: the row's width
@@ -136,7 +174,7 @@ func sizeOf(header *Header) (int64, error) {
 // the rest.
 func tableOf(file io.ReaderAt, at int64, header *Header) (*Table, error) {
 	axes, err := header.Number("NAXIS")
-	if err != nil || int(axes) != tableAxes {
+	if err != nil || axes != tableAxes {
 		return nil, fmt.Errorf("%w: a binary table with NAXIS %g, not 2",
 			errRefused, axes)
 	}
@@ -153,13 +191,23 @@ func tableOf(file io.ReaderAt, at int64, header *Header) (*Table, error) {
 		return nil, fmt.Errorf("%w: a binary table of %g columns", errRefused,
 			fields)
 	}
+	if lengths[rowAxis] > bufferBytes {
+		return nil, fmt.Errorf("%w: rows of %d bytes, wider than "+
+			"the %d a read holds", errRefused, lengths[rowAxis],
+			bufferBytes)
+	}
 	table := &Table{file: file, start: at, width: lengths[rowAxis],
 		rows: int64(lengths[rowsAxis]), header: header}
 	offset := noBytes
 	for number := firstColumn; number < int(fields)+firstColumn; number++ {
-		column, err := columnOf(header, number, offset)
+		column, err := columnOf(header, number, offset, table.width)
 		if err != nil {
 			return nil, err
+		}
+		if column.width > table.width-offset {
+			return nil, fmt.Errorf("%w: column %s ends past "+
+				"rows of %d bytes", errRefused, column.name,
+				table.width)
 		}
 		table.columns = append(table.columns, *column)
 		offset += column.width
@@ -172,9 +220,11 @@ func tableOf(file io.ReaderAt, at int64, header *Header) (*Table, error) {
 }
 
 // columnOf is a table's column from its cards, beginning so many bytes
-// into a row. It refuses a column without a name or a form, a form this
-// package does not read, and a column of none or of many values.
-func columnOf(header *Header, number int, at int) (*Column, error) {
+// into a row of so many bytes. It refuses a column without a name or a
+// form, a form this package does not read, and a column of none values
+// or of more than a row holds.
+func columnOf(header *Header, number int, at int, room int) (*Column,
+	error) {
 	name, err := header.Text(fmt.Sprintf("TTYPE%d", number))
 	if err != nil {
 		return nil, fmt.Errorf("%w: column %d has no name", errRefused,
@@ -184,7 +234,7 @@ func columnOf(header *Header, number int, at int) (*Column, error) {
 	if err != nil {
 		return nil, fmt.Errorf("%w: column %s has no form", errRefused, name)
 	}
-	kind, count, width, err := formOf(form)
+	kind, count, width, err := formOf(form, room)
 	if err != nil {
 		return nil, fmt.Errorf("%w: column %s: %w", errRefused, name, err)
 	}
@@ -197,7 +247,64 @@ func columnOf(header *Header, number int, at int) (*Column, error) {
 	if err := column.scaled(header, number); err != nil {
 		return nil, err
 	}
+	if err := column.shaped(header, number); err != nil {
+		return nil, err
+	}
 	return column, column.nulled(header, number)
+}
+
+// shaped takes the column's shape from its TDIM when the header has
+// one, and as one axis of all its values when it has not.
+//
+// The axes of a TDIM are written as "(2,11,11)", each a whole number of
+// one or more, and their product must be the values in a cell: the
+// count of a number column, the characters of a text one.
+func (column *Column) shaped(header *Header, number int) error {
+	cells := column.width
+	if column.kind != 'A' {
+		cells = column.count
+	}
+	key := fmt.Sprintf("TDIM%d", number)
+	if !header.Has(key) {
+		column.dims = []int{cells}
+		return nil
+	}
+	written, err := header.Text(key)
+	if err != nil {
+		return err
+	}
+	trimmed := strings.TrimSpace(written)
+	inner, bracketed := strings.CutPrefix(trimmed, "(")
+	inner, closed := strings.CutSuffix(inner, ")")
+	if !bracketed || !closed {
+		return shapeRefused(key, written, "not a shape like (2,3)")
+	}
+	product := oneValue
+	for _, axis := range strings.Split(inner, ",") {
+		length, err := strconv.Atoi(strings.TrimSpace(axis))
+		if err != nil || length < oneValue {
+			why := fmt.Sprintf("with an axis %q not a length", axis)
+			return shapeRefused(key, written, why)
+		}
+		if length > cells/product {
+			why := fmt.Sprintf("which passes the %d values of %s",
+				cells, column.name)
+			return shapeRefused(key, written, why)
+		}
+		product *= length
+		column.dims = append(column.dims, length)
+	}
+	if product != cells {
+		why := fmt.Sprintf("of %d values, not the %d of column %s",
+			product, cells, column.name)
+		return shapeRefused(key, written, why)
+	}
+	return nil
+}
+
+// shapeRefused is the refusal of a TDIM, saying what is wrong with it.
+func shapeRefused(key, written, why string) error {
+	return fmt.Errorf("%w: %s is %q, %s", errRefused, key, written, why)
 }
 
 // scaled takes the column's TSCAL and TZERO when the header has them.
@@ -253,7 +360,10 @@ func holdsIntegers(kind byte) bool {
 // row, from its TFORM: a repeat count, one when absent, and a letter.
 // Text is one value at any count, a byte a character; a number is as
 // many values as its count, each its kind's width.
-func formOf(form string) (byte, int, int, error) {
+//
+// A count whose bytes pass a row of so many is refused before they are
+// reckoned, so the product cannot wrap.
+func formOf(form string, room int) (byte, int, int, error) {
 	digits := strings.TrimRight(form, "ABDEIJKL")
 	letter := strings.TrimPrefix(form, digits)
 	if len(letter) != oneLetter {
@@ -274,10 +384,16 @@ func formOf(form string) (byte, int, int, error) {
 		return kind, noValues, noValues,
 			fmt.Errorf("a column of %d values, %q", count, form)
 	}
+	each := widthOfKind(kind)
+	if count > room/each {
+		return kind, noValues, noValues, fmt.Errorf("a column of %d "+
+			"values, %q, passes rows of %d bytes", count, form,
+			room)
+	}
 	if kind == 'A' {
 		return kind, oneValue, count, nil
 	}
-	return kind, count, count * widthOfKind(kind), nil
+	return kind, count, count * each, nil
 }
 
 // ofOne refuses a column of many values a row, which is not read.
@@ -304,6 +420,8 @@ func widthOfKind(kind byte) int {
 		return longWidth
 	case 'E':
 		return singleWidth
+	case 'A':
+		return textWidth
 	}
 	return doubleWidth
 }
@@ -348,10 +466,14 @@ func (table *Table) Row(index int64) (*Row, error) {
 // table's buffer, which is filled from the row on when the row is not
 // in it. A file that says it ends with the last bytes asked for, as a
 // ReaderAt may, has given them; one that ends before them is refused.
+//
+// A read takes the rows asked for to rowsAtOnce, or as many as fit in
+// bufferBytes, and at least one: a row is no wider than that.
 func (table *Table) cell(index int64, column Column) ([]byte, error) {
 	rows := int64(len(table.buffer)) / int64(table.width)
 	if index < table.from || index >= table.from+rows {
-		count := min(int64(rowsAtOnce), table.rows-index)
+		fit := bufferBytes / int64(table.width)
+		count := min(int64(rowsAtOnce), fit, table.rows-index)
 		table.buffer = make([]byte, count*int64(table.width))
 		at := table.start + index*int64(table.width)
 		read, err := table.file.ReadAt(table.buffer, at)
@@ -373,10 +495,48 @@ func (row Row) Float(column Column) (float64, error) {
 	if err := ofOne(column); err != nil {
 		return math.NaN(), err
 	}
+	if !holdsNumbers(column.kind) {
+		return math.NaN(), fmt.Errorf("%w: column %s holds no numbers",
+			errRefused, column.name)
+	}
 	raw, err := row.table.cell(row.index, column)
 	if err != nil {
 		return math.NaN(), err
 	}
+	return column.numberOf(raw), nil
+}
+
+// Floats is the values of a cell as numbers, in the order the row
+// stores them, each scaled as Float scales it and each not a number as
+// Float reads it. A column of one value gives one. It refuses a column
+// of text or of logical values. Dims is their shape.
+func (row Row) Floats(column Column) ([]float64, error) {
+	if !holdsNumbers(column.kind) {
+		return nil, fmt.Errorf("%w: column %s holds no numbers",
+			errRefused, column.name)
+	}
+	raw, err := row.table.cell(row.index, column)
+	if err != nil {
+		return nil, err
+	}
+	each := widthOfKind(column.kind)
+	values := make([]float64, column.count)
+	for i := range values {
+		values[i] = column.numberOf(raw[i*each:])
+	}
+	return values, nil
+}
+
+// holdsNumbers is whether a kind of column holds numbers: whole numbers
+// or floats.
+func holdsNumbers(kind byte) bool {
+	return holdsIntegers(kind) || kind == 'E' || kind == 'D'
+}
+
+// numberOf is the value at the front of a cell's bytes, scaled. A float
+// that is not a number, and an integer equal to the column's TNULL, are
+// not a number.
+func (column Column) numberOf(raw []byte) float64 {
 	var stored float64
 	switch column.kind {
 	case 'E':
@@ -384,17 +544,14 @@ func (row Row) Float(column Column) (float64, error) {
 		stored = float64(single)
 	case 'D':
 		stored = math.Float64frombits(binary.BigEndian.Uint64(raw))
-	case 'B', 'I', 'J', 'K':
+	default:
 		whole, null := integerOf(raw, column)
 		if null {
-			return math.NaN(), nil
+			return math.NaN()
 		}
 		stored = float64(whole)
-	default:
-		return math.NaN(), fmt.Errorf("%w: column %s holds no numbers",
-			errRefused, column.name)
 	}
-	return column.scale*stored + column.zero, nil
+	return column.scale*stored + column.zero
 }
 
 // integerOf is an integer cell's value, and whether it is the column's

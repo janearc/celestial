@@ -11,8 +11,10 @@
 // holds one value a row: a logical, an integer of one to eight bytes, a
 // single or double float, or text. `TSCAL` and `TZERO` scale the numbers.
 //
-// A column of many values a row is stepped over: the table opens and its
-// other columns read, and a read of it is refused.
+// An image or a table is also opened by the `EXTNAME` of its HDU.
+//
+// A column of many numbers a row is read whole by Row.Floats, in the
+// shape its `TDIM` gives. The one-value readers refuse it.
 //
 // An integer equal to its column's `TNULL`, and a float that is not a
 // number, are read as no value. A `TNULL` on a float column is ignored:
@@ -21,7 +23,8 @@
 //
 // Where it lies on the sky is read from the world coordinate cards. The
 // projections read are TAN and CAR, in equatorial or galactic
-// coordinates.
+// coordinates. A TAN projection with `-SIP` in its `CTYPE` is read with
+// its distortion polynomials, and an alternate system by its key letter.
 //
 // Anything else is refused, and each refusal says why in words.
 package fits

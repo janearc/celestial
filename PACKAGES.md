@@ -55,8 +55,10 @@ this lil document has the breakdown of what each of these packages does, and
   Horizontal and Tangent
 - the black body model is radiation's Planck
 - `astropy.io.fits` and `astropy.wcs` are fits, for two-dimensional
-  images and their TAN and CAR grids, and for binary tables of one
-  value a column, read a few thousand rows at a time
+  images and their TAN, TAN-SIP and CAR grids, found by EXTNAME, and
+  for binary tables, read a few thousand rows at a time
+- photutils' PSF photometry is psf: forced, at places already known,
+  a batch of tiles at a time
 - galpy's orbit integration, which astropy leaves to it, is orbit:
   stars run back through a potential to their nearest pass by the
   galactic centre, each pass carrying the step's shares of it, so a
@@ -171,6 +173,18 @@ points on pogson's scale.
 - `Photometer`: an interface, so a catalogue reader's tests can use the
   generated mock
 
+### psf
+
+forced photometry: the light of stars at places already known, fitted
+in small tiles of an image with the background under them.
+
+- `psf.ShapeOf(samples, side, over)`: an effective point-spread
+  function, side by side samples, over to a pixel; `Shape.Share(dx,
+  dy)` is a pixel's share of the star's light, `Shape.Reach` how far
+- `psf.Fit(tiles)`: each `Tile`'s pixels, variances, ignored pixels
+  and `Star`s in; each star's light and error, the background, the
+  pixels used and the chi-squared out, or the tile's own refusal
+
 ## where and when
 
 ### sky
@@ -277,10 +291,14 @@ two-dimensional fits images, and where their pixels lie on the sky.
 
 - `fits.Open(file)`: the first image in a file, with its `Width`,
   `Height`, `Header` and `Row(y)`, scaled and with `BLANK` as not a
-  number
+  number; `fits.OpenNamed(file, name)` the image of an EXTNAME
+- `fits.OpenTable(file)` and `fits.OpenTableNamed(file, name)`: a
+  binary table; `Row.Floats` a cell of many numbers, `Column.Dims` its
+  shape
 - `fits.ReadHeader(reader)`, then `Header.Has`, `Text` and `Number`
-- `Image.Sky()` or `fits.SkyOf(header)`: its grid, TAN or CAR, in icrs
-  or galactic; `Sky.Place(x, y)` and `Sky.Pixel(lon, lat)`
+- `Image.Sky()` or `fits.SkyOf(header)`: its grid, TAN, TAN-SIP or
+  CAR, in icrs or galactic; `Sky.Place(x, y)` and `Sky.Pixel(lon,
+  lat)`; `Image.SkyAlternate(key)` a grid by its key letter
 
 ### mocks
 

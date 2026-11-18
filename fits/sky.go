@@ -51,10 +51,17 @@ type Sky struct {
 	m21, m22   float64
 	in11, in12 float64
 	in21, in22 float64
+	distort    *distortion
 }
 
 // Sky is where the image's pixels lie on the sky.
 func (image *Image) Sky() (*Sky, error) { return SkyOf(image.header) }
+
+// SkyAlternate is where the image's alternate world coordinate system of
+// a key lies on the sky. See SkyOfAlternate.
+func (image *Image) SkyAlternate(key string) (*Sky, error) {
+	return SkyOfAlternate(image.header, key)
+}
 
 // SkyOf is where a header says its image lies on the sky. It refuses a
 // projection or a frame it does not read, and axes not in degrees.
@@ -62,21 +69,46 @@ func (image *Image) Sky() (*Sky, error) { return SkyOf(image.header) }
 // It refuses a CAR grid not about the equator and a pole moved from where
 // the projection puts it. It refuses an equinox other than J2000 and a
 // pixel matrix with no inverse.
-func SkyOf(header *Header) (*Sky, error) {
-	frame, projection, err := axesOf(header)
+//
+// A TAN projection whose CTYPE ends in -SIP is read with its SIP
+// distortion polynomials, A and B before the pixel matrix, as Shupe and
+// others 2005 give them.
+func SkyOf(header *Header) (*Sky, error) { return skyOf(header, "") }
+
+// SkyOfAlternate is where an alternate world coordinate system of a
+// header lies on the sky. The key is one capital letter, A to Z, and each
+// card of the system ends in it: CRPIX1A, CTYPE1A, CD1_1A and the rest.
+// The primary system is SkyOf's, and is not touched.
+//
+// It refuses what SkyOf refuses, a key that is not a capital letter, and
+// a system with no cards under the key. It refuses -SIP under a key,
+// since the paper does not address alternate keys.
+func SkyOfAlternate(header *Header, key string) (*Sky, error) {
+	if len(key) != oneLetter || key[firstByte] < 'A' ||
+		key[firstByte] > 'Z' {
+		return nil, fmt.Errorf("%w: the alternate key %q is not one "+
+			"capital letter", errRefused, key)
+	}
+	return skyOf(header, key)
+}
+
+// skyOf is the sky of the system a key names: the primary when it is
+// empty.
+func skyOf(header *Header, key string) (*Sky, error) {
+	frame, projection, sip, err := axesOf(header, key)
 	if err != nil {
 		return nil, err
 	}
-	if err := equinoxOf(header, frame); err != nil {
+	if err := equinoxOf(header, frame, key); err != nil {
 		return nil, err
 	}
-	if err := unitsOf(header); err != nil {
+	if err := unitsOf(header, key); err != nil {
 		return nil, err
 	}
 	read := &Sky{frame: frame, projection: projection}
 	values := []*float64{&read.lon0, &read.lat0, &read.px0, &read.py0}
-	for i, key := range []string{"CRVAL1", "CRVAL2", "CRPIX1", "CRPIX2"} {
-		value, err := header.Number(key)
+	for i, name := range []string{"CRVAL1", "CRVAL2", "CRPIX1", "CRPIX2"} {
+		value, err := header.Number(name + key)
 		if err != nil {
 			return nil, err
 		}
@@ -86,35 +118,49 @@ func SkyOf(header *Header) (*Sky, error) {
 		return nil, fmt.Errorf("%w: a CAR grid about latitude %v, not "+
 			"the equator", errRefused, read.lat0)
 	}
-	if err := poleOf(header, projection); err != nil {
+	if err := poleOf(header, projection, key); err != nil {
 		return nil, err
 	}
-	return read, read.matrix(header)
+	if sip {
+		if read.distort, err = distortionOf(header); err != nil {
+			return nil, err
+		}
+	}
+	return read, read.matrix(header, key)
 }
 
-// axesOf is the frame and the projection CTYPE1 and CTYPE2 name.
-func axesOf(header *Header) (Frame, string, error) {
-	first, firstErr := header.Text("CTYPE1")
-	second, secondErr := header.Text("CTYPE2")
+// axesOf is the frame and the projection CTYPE1 and CTYPE2 of a key
+// name, and whether both end in -SIP. It refuses -SIP on one axis alone,
+// on a projection that is not TAN, and under a key.
+func axesOf(header *Header, key string) (Frame, string, bool, error) {
+	first, firstErr := header.Text("CTYPE1" + key)
+	second, secondErr := header.Text("CTYPE2" + key)
 	if firstErr != nil || secondErr != nil {
-		return "", "", fmt.Errorf("%w: no CTYPE1 and CTYPE2",
-			errRefused)
+		return "", "", false, fmt.Errorf("%w: no CTYPE1%s and CTYPE2%s",
+			errRefused, key, key)
 	}
-	lon, lonCode := split(first)
-	lat, latCode := split(second)
+	lonBase, lonSIP := strings.CutSuffix(first, sipSuffix)
+	latBase, latSIP := strings.CutSuffix(second, sipSuffix)
+	lon, lonCode := split(lonBase)
+	lat, latCode := split(latBase)
 	if lonCode != latCode ||
 		(lonCode != tangent && lonCode != cylindrical) {
-		return "", "", fmt.Errorf("%w: the projection %q, %q",
+		return "", "", false, fmt.Errorf("%w: the projection %q, %q",
 			errRefused, first, second)
+	}
+	if lonSIP != latSIP || (lonSIP && (lonCode != tangent || key != "")) {
+		return "", "", false, fmt.Errorf("%w: SIP in %q, %q: it is "+
+			"read on both axes of a TAN projection in the primary "+
+			"system", errRefused, first, second)
 	}
 	switch {
 	case lon == "RA" && lat == "DEC":
-		return Equatorial, lonCode, nil
+		return Equatorial, lonCode, lonSIP, nil
 	case lon == "GLON" && lat == "GLAT":
-		return Galactic, lonCode, nil
+		return Galactic, lonCode, lonSIP, nil
 	}
-	return "", "", fmt.Errorf("%w: the axes %q, %q", errRefused, first,
-		second)
+	return "", "", false, fmt.Errorf("%w: the axes %q, %q", errRefused,
+		first, second)
 }
 
 // split is a CTYPE's axis and its projection's code. Some writers pad
@@ -127,16 +173,16 @@ func split(ctype string) (string, string) {
 
 // equinoxOf refuses an equatorial frame at another equinox than J2000, or
 // in FK4.
-func equinoxOf(header *Header, frame Frame) error {
+func equinoxOf(header *Header, frame Frame, key string) error {
 	if frame != Equatorial {
 		return nil
 	}
-	system, err := header.Text("RADESYS")
+	system, err := header.Text("RADESYS" + key)
 	if err == nil && system != "ICRS" && system != "FK5" {
-		return fmt.Errorf("%w: RADESYS %q", errRefused, system)
+		return fmt.Errorf("%w: RADESYS%s %q", errRefused, key, system)
 	}
-	if header.Has("EQUINOX") &&
-		numberOr(header, "EQUINOX", j2000) != j2000 {
+	if header.Has("EQUINOX"+key) &&
+		numberOr(header, "EQUINOX"+key, j2000) != j2000 {
 		return fmt.Errorf("%w: an equinox other than J2000", errRefused)
 	}
 	return nil
@@ -145,15 +191,15 @@ func equinoxOf(header *Header, frame Frame) error {
 // unitsOf refuses axes in any unit but degrees. `CRVAL`, `CDELT` and `CD`
 // are read as degrees; an axis without `CUNIT` is in degrees by default,
 // and one whose `CUNIT` says otherwise, as arcseconds, would be read wrong.
-func unitsOf(header *Header) error {
-	for _, key := range []string{"CUNIT1", "CUNIT2"} {
-		if !header.Has(key) {
+func unitsOf(header *Header, key string) error {
+	for _, name := range []string{"CUNIT1" + key, "CUNIT2" + key} {
+		if !header.Has(name) {
 			continue
 		}
-		unit, err := header.Text(key)
+		unit, err := header.Text(name)
 		if err != nil || unit != degreeUnit {
 			return fmt.Errorf("%w: %s %q, not degrees", errRefused,
-				key, unit)
+				name, unit)
 		}
 	}
 	return nil
@@ -163,12 +209,12 @@ func unitsOf(header *Header) error {
 const degreeUnit = "deg"
 
 // poleOf refuses a LONPOLE other than the projection's own.
-func poleOf(header *Header, projection string) error {
+func poleOf(header *Header, projection, key string) error {
 	want := float64(carPole)
 	if projection == tangent {
 		want = tangentPole
 	}
-	if numberOr(header, "LONPOLE", want) != want {
+	if numberOr(header, "LONPOLE"+key, want) != want {
 		return fmt.Errorf("%w: LONPOLE moved from %v", errRefused, want)
 	}
 	return nil
@@ -176,31 +222,33 @@ func poleOf(header *Header, projection string) error {
 
 // matrix reads the pixel matrix. Paper II's section 6.1 gives three ways
 // to write it, read here in turn: CD; PC times CDELT; CDELT and CROTA2.
-func (read *Sky) matrix(header *Header) error {
-	cd := []string{"CD1_1", "CD1_2", "CD2_1", "CD2_2"}
+func (read *Sky) matrix(header *Header, key string) error {
+	cd := []string{"CD1_1" + key, "CD1_2" + key, "CD2_1" + key,
+		"CD2_2" + key}
 	elements := []*float64{&read.m11, &read.m12, &read.m21, &read.m22}
 	if anyOf(header, cd) {
-		for i, key := range cd {
-			*elements[i] = numberOr(header, key, equator)
+		for i, name := range cd {
+			*elements[i] = numberOr(header, name, equator)
 		}
 		return read.inverted()
 	}
-	across, acrossErr := header.Number("CDELT1")
-	up, upErr := header.Number("CDELT2")
+	across, acrossErr := header.Number("CDELT1" + key)
+	up, upErr := header.Number("CDELT2" + key)
 	if acrossErr != nil || upErr != nil {
 		return fmt.Errorf("%w: neither CD nor CDELT", errRefused)
 	}
-	pc := []string{"PC1_1", "PC1_2", "PC2_1", "PC2_2"}
+	pc := []string{"PC1_1" + key, "PC1_2" + key, "PC2_1" + key,
+		"PC2_2" + key}
 	if anyOf(header, pc) {
 		identity := []float64{flat, equator, equator, flat}
 		scale := []float64{across, across, up, up}
-		for i, key := range pc {
-			element := numberOr(header, key, identity[i])
+		for i, name := range pc {
+			element := numberOr(header, name, identity[i])
 			*elements[i] = scale[i] * element
 		}
 		return read.inverted()
 	}
-	turn := numberOr(header, "CROTA2", equator) * math.Pi / halfTurn
+	turn := numberOr(header, "CROTA2"+key, equator) * math.Pi / halfTurn
 	sin, cos := math.Sincos(turn)
 	read.m11, read.m12 = across*cos, -up*sin
 	read.m21, read.m22 = across*sin, up*cos
@@ -237,6 +285,9 @@ func (read *Sky) Frame() Frame { return read.frame }
 // centre of the first is at one.
 func (read *Sky) Place(x, y float64) (lon, lat float64) {
 	dx, dy := x-read.px0, y-read.py0
+	if read.distort != nil {
+		dx, dy = read.distort.distorted(dx, dy)
+	}
 	east := read.m11*dx + read.m12*dy
 	north := read.m21*dx + read.m22*dy
 	if read.projection == cylindrical {
@@ -250,10 +301,25 @@ func (read *Sky) Place(x, y float64) (lon, lat float64) {
 	return onceRound(read.lon0 + degrees(turned)), degrees(raised)
 }
 
+// Inverts is whether Pixel can find a pixel. It is false for a SIP
+// header with no AP and BP coefficients: the paper gives the sky to
+// pixel direction only by those, and this package does not iterate the
+// A and B polynomials to find it.
+func (read *Sky) Inverts() bool {
+	return read.distort == nil || read.distort.inverts
+}
+
 // Pixel is the pixel at a longitude and latitude, in degrees in the
 // image's frame. seen is false for a place a tangent projection cannot
 // show: on the far half of the sky from its centre.
+//
+// With SIP it is the pixel by the AP and BP polynomials, which the paper
+// calls an approximation: a pixel taken to the sky and back lands near
+// where it started, not on it. seen is false when the header has none.
 func (read *Sky) Pixel(lon, lat float64) (x, y float64, seen bool) {
+	if !read.Inverts() {
+		return math.NaN(), math.NaN(), false
+	}
 	east, north := apart(read.lon0, lon), lat
 	if read.projection == tangent {
 		var ahead bool
@@ -262,9 +328,12 @@ func (read *Sky) Pixel(lon, lat float64) (x, y float64, seen bool) {
 			return math.NaN(), math.NaN(), false
 		}
 	}
-	x = read.px0 + read.in11*east + read.in12*north
-	y = read.py0 + read.in21*east + read.in22*north
-	return x, y, true
+	dx := read.in11*east + read.in12*north
+	dy := read.in21*east + read.in22*north
+	if read.distort != nil {
+		dx, dy = read.distort.corrected(dx, dy)
+	}
+	return read.px0 + dx, read.py0 + dy, true
 }
 
 // standard is a place's standard coordinates about the tangent point in

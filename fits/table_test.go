@@ -635,6 +635,9 @@ func TestARowTheFileCannotGiveIsRefused(test *testing.T) {
 		if _, err := row.Float(column); !errors.Is(err, fits.Refused()) {
 			test.Errorf("a row past the cut gave %v as a number", err)
 		}
+		if _, err := row.Floats(column); !errors.Is(err, fits.Refused()) {
+			test.Errorf("a row past the cut gave %v as numbers", err)
+		}
 	}
 	flagged := tableFile(kindsCards(threeRows), kindsRows())
 	flags, err := tabledWithin(test, cut{flagged[:cutBeforeRows]})
@@ -869,4 +872,85 @@ func refusedSaying(test *testing.T, err error, said string) {
 	if !errors.Is(err, fits.Refused()) || !strings.Contains(err.Error(), said) {
 		test.Errorf("refused with %v, not saying %q", err, said)
 	}
+}
+
+// The numbers the row-bound tests write, each defined.
+const (
+	crafted     = "2305843009213693950D" // defined: eight times it wraps to -16
+	craftedRow  = 8                      // defined: the crafted table's NAXIS1
+	oneRow      = 1                      // defined: the rows of the row-bound tables
+	exactCount  = 4                      // defined: the singles that fill a row of 16
+	exactWidth  = 16                     // defined: four singles' bytes
+	pastCount   = 5                      // defined: the singles that pass a row of 16
+	pastText    = 17                     // defined: the characters that pass a row of 16
+	hugeText    = "9223372036854775807A" // defined: the largest count, as text
+	craftedSays = "passes rows of 8"     // defined: what the crafted form's refusal says
+)
+
+// craftedCards are the cards of the crafted table: a column whose
+// count wraps its width to -16 if reckoned unchecked, then a double and
+// two doubles, which balance the sum to the row's eight bytes.
+func craftedCards() []string {
+	return []string{card("XTENSION", "'BINTABLE'"), card("BITPIX", "8"),
+		card("NAXIS", "2"), card("NAXIS1", fmt.Sprint(craftedRow)),
+		card("NAXIS2", "1"), card("TFIELDS", "3"),
+		card("TTYPE1", "'wide'"), card("TFORM1", "'"+crafted+"'"),
+		card("TTYPE2", "'one'"), card("TFORM2", "'D'"),
+		card("TTYPE3", "'two'"), card("TFORM3", "'2D'")}
+}
+
+// the anti-test: the crafted header, whose first width wraps negative
+// and whose sum then comes to the row, is refused saying the count
+// passes the row, and so is a count of text past the largest there is.
+func TestACountPastTheRowIsRefused(test *testing.T) {
+	data := make([]byte, craftedRow)
+	whole := hdu(craftedCards(), data)
+	file := bytes.NewReader(whole)
+	_, err := tabledWithin(test, file)
+	refusedSaying(test, err, craftedSays)
+	for _, form := range []string{"'" + hugeText + "'", "'3D'"} {
+		cards := oneColumn(form, oneRow, craftedRow)
+		file = bytes.NewReader(hdu(cards, data))
+		_, err = tabledWithin(test, file)
+		refusedSaying(test, err, craftedSays)
+	}
+}
+
+// the test: a column of many values that fills its row exactly opens
+// and reads, and one value more is refused, as is a character more of
+// text.
+func TestAColumnFillingItsRowOpens(test *testing.T) {
+	var data bytes.Buffer
+	for range exactCount {
+		binary.Write(&data, binary.BigEndian, float32(singleValue))
+	}
+	form := fmt.Sprintf("'%dE'", exactCount)
+	cards := oneColumn(form, oneRow, exactWidth)
+	exact := hdu(cards, data.Bytes())
+	table := tabled(test, exact)
+	if column, err := table.Column("value"); err != nil ||
+		column.Count() != exactCount {
+		test.Errorf("the column of %d gave %v, %v", exactCount, column, err)
+	}
+	for _, past := range []string{fmt.Sprintf("'%dE'", pastCount),
+		fmt.Sprintf("'%dA'", pastText)} {
+		cards = oneColumn(past, oneRow, exactWidth)
+		file := hdu(cards, make([]byte, exactWidth))
+		_, err := tabledWithin(test, bytes.NewReader(file))
+		refusedSaying(test, err, "passes rows of 16")
+	}
+}
+
+// the anti-test: columns that each fit a row but together end past it
+// are refused at the column that ends past, naming it.
+func TestAColumnEndingPastTheRowIsRefused(test *testing.T) {
+	cards := []string{card("XTENSION", "'BINTABLE'"), card("BITPIX", "8"),
+		card("NAXIS", "2"), card("NAXIS1", fmt.Sprint(craftedRow)),
+		card("NAXIS2", "1"), card("TFIELDS", "2"),
+		card("TTYPE1", "'first'"), card("TFORM1", "'D'"),
+		card("TTYPE2", "'second'"), card("TFORM2", "'D'")}
+	rows := make([]byte, craftedRow)
+	file := bytes.NewReader(hdu(cards, rows))
+	_, err := tabledWithin(test, file)
+	refusedSaying(test, err, "column second ends past rows of 8")
 }

@@ -44,7 +44,8 @@ type Field struct {
 // second over one unit of time; the numbers that pull reads as field;
 // and the same potential in Go.
 func NewField(source string, numbers []float32,
-	reference orbit.Potential) Field {
+	reference orbit.Potential,
+) Field {
 	return Field{source: source, numbers: numbers, reference: reference}
 }
 
@@ -257,9 +258,11 @@ func Open(device gpu.Device, field Field, most int) (*Solver, error) {
 		return nil, err
 	}
 	copy(made[fieldBuffer].Numbers(), field.numbers)
-	return &Solver{session: session, field: field,
+	return &Solver{
+		session: session, field: field,
 		stars: made[starsBuffer], found: made[foundBuffer],
-		numbers: made[fieldBuffer], most: most}, nil
+		numbers: made[fieldBuffer], most: most,
+	}, nil
 }
 
 // Field is the field the solver was opened over.
@@ -273,7 +276,8 @@ func (solver *Solver) Field() Field { return solver.field }
 // has room for, and a star whose orbit ran away, through the centre or
 // past what a float holds.
 func (solver *Solver) Back(stars []orbit.State, span measure.Duration,
-	steps int) ([]orbit.Pass, []orbit.State, error) {
+	steps int,
+) ([]orbit.Pass, []orbit.State, error) {
 	if solver.closed {
 		return nil, nil, errClosed
 	}
@@ -354,7 +358,8 @@ func (solver *Solver) run(count int, dt float64, steps, done int) error {
 // span, its motion turned forward again; a star left anywhere that is
 // not a number ran away.
 func (solver *Solver) results(count int) ([]orbit.Pass, []orbit.State,
-	error) {
+	error,
+) {
 	in, found := solver.stars.Numbers(), solver.found.Numbers()
 	passes := make([]orbit.Pass, count)
 	states := make([]orbit.State, count)
@@ -396,7 +401,8 @@ func NewRunaway(stars []int) Runaway {
 // Error says which stars ran away.
 func (away Runaway) Error() string {
 	if len(away.stars) == oneStar {
-		return fmt.Sprintf("gpu/orbit: star %d ran away", away.stars[firstStar])
+		return fmt.Sprintf("gpu/orbit: star %d ran away",
+			away.stars[firstStar])
 	}
 	return fmt.Sprintf("gpu/orbit: %d stars ran away, the first star %d",
 		len(away.stars), away.stars[firstStar])

@@ -1,3 +1,51 @@
+## unreleased
+
+## v0.0.10 18 november
+
+fixed:
+
+- fits: a column's count past the row wrapped its width negative: a
+  crafted TFORM, 2305843009213693950D, opened a table and a read of a
+  plain column panicked. a count is checked against the row first, and
+  a column ending past the row is refused
+- fits: a row of nearly 2^63 bytes opened a table whose read panicked in
+  make, and one of a gigabyte was allocated before the read failed. a
+  row wider than 64 MiB is refused when the table opens, and a read
+  holds at most that, taking at least one row
+- fits: an HDU's data size could wrap an int64, so a walk stepped over
+  the wrong bytes, back to a header it had read, or panicked on a NAXIS
+  no slice holds. a size past 2880 times 2^40 bytes, a PCOUNT or GCOUNT
+  that is not a count, and a NAXIS over 999 are refused
+
+added:
+
+- fits: OpenNamed and OpenTableNamed open the image or the table of the
+  first HDU whose EXTNAME is given. a name no HDU has is refused,
+  saying the names the file does have. Open and OpenTable are as they
+  were, and share the walk through the HDUs
+- fits: an IMAGE extension is read as the primary array is: all six
+  BITPIX types, BSCALE and BZERO, and a blank value. this was already
+  so; a test now holds it
+- fits: Column.Dims gives a cell's shape from its TDIM, refusing one
+  malformed or whose product is not the count. Row.Floats gives the
+  values of a cell of many numbers, scaled, with TNULL and NaN as no
+  value. Float, Int and Logical still refuse a column of many
+- fits: a TAN projection whose CTYPE ends in -SIP is read with its
+  distortion polynomials, A and B added to the pixel offsets before the
+  matrix as Shupe and others 2005 give them, every term of the sum.
+  Pixel uses AP and BP; with none it cannot find a pixel, as Inverts says.
+  an order from 2 to 9 is read; any other is refused, naming its key
+- fits: SkyOfAlternate and Image.SkyAlternate read a world coordinate
+  system by its key letter, CRPIX1A and the rest. the primary is
+  SkyOf's, as it was. SIP is not read under a key
+- psf: forced photometry. a Shape is an effective point-spread
+  function sampled finer than the pixels, as SPHEREx publishes its
+  ePSF, read at a pixel's offset from a star. Fit solves a batch of
+  tiles for each star's light and the background, a tile at a time
+- psf: the stars' places are held, not fitted, so each tile is one
+  weighted linear least-squares solve by Cholesky. a tile past solving,
+  two stars on one place or a star lighting no pixel, is refused alone
+
 ## v0.0.9 13 november
 
 breaking:

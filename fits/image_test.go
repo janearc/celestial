@@ -32,11 +32,25 @@ const (
 // the second the BLANK, both written as the BITPIX says.
 func image(t *testing.T, bitpix int) *fits.Image {
 	t.Helper()
-	var data bytes.Buffer
 	cards := []string{card("SIMPLE", "T"),
 		card("BITPIX", strconv.Itoa(bitpix)), card("NAXIS", "2"),
 		card("NAXIS1", strconv.Itoa(wide)),
 		card("NAXIS2", strconv.Itoa(tall))}
+	more, raw := pixelsOf(bitpix)
+	whole := append(cards, more...)
+	read, err := fits.Open(fileOf(whole, raw))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return read
+}
+
+// pixelsOf is the scaling cards and the data of a test image of a
+// BITPIX: the pixels are written as the BITPIX says, and the cards of an
+// integer image give its BSCALE, BZERO and BLANK.
+func pixelsOf(bitpix int) ([]string, []byte) {
+	var data bytes.Buffer
+	var cards []string
 	switch bitpix {
 	case asSingle:
 		nan := float32(math.NaN())
@@ -55,12 +69,7 @@ func image(t *testing.T, bitpix int) *fits.Image {
 			writeStored(&data, bitpix, value)
 		}
 	}
-	raw := data.Bytes()
-	read, err := fits.Open(fileOf(cards, raw))
-	if err != nil {
-		t.Fatal(err)
-	}
-	return read
+	return cards, data.Bytes()
 }
 
 // blankOf is the BLANK a test image of a BITPIX carries. Unsigned bytes
@@ -342,4 +351,60 @@ func decoy(size int) []byte {
 		}
 	}
 	return written.Bytes()[:size]
+}
+
+// extended is a file of an empty primary and an IMAGE extension of one
+// row, the test image of a BITPIX, called "SCI".
+func extended(bitpix int) []byte {
+	primary := hdu([]string{card("SIMPLE", "T"), card("BITPIX", "8"),
+		card("NAXIS", "0"), card("EXTEND", "T")}, nil)
+	more, raw := pixelsOf(bitpix)
+	across, down := strconv.Itoa(wide), strconv.Itoa(tall)
+	cards := []string{card("XTENSION", "'IMAGE'"),
+		card("BITPIX", strconv.Itoa(bitpix)), card("NAXIS", "2"),
+		card("NAXIS1", across), card("NAXIS2", down), card("PCOUNT", "0"),
+		card("GCOUNT", "1"), card("EXTNAME", "'SCI'")}
+	extension := hdu(append(cards, more...), raw)
+	return append(primary, extension...)
+}
+
+// Every kind of pixel is read from an IMAGE extension as it is from a
+// primary array, scaled, with its BLANK and its NaN as no value, whether
+// the extension is found first or by its name.
+func TestEveryKindOfPixelIsReadInAnExtension(t *testing.T) {
+	for _, bitpix := range []int{byteWide, asShort, asInt, asLong,
+		asSingle, asDouble} {
+		file := bytes.NewReader(extended(bitpix))
+		first1, err := fits.Open(file)
+		if err != nil {
+			t.Fatal(bitpix, err)
+		}
+		named1, err := fits.OpenNamed(file, "SCI")
+		if err != nil {
+			t.Fatal(bitpix, err)
+		}
+		want := float64(offset + scale*stored)
+		if bitpix < none {
+			want = half
+		}
+		for _, read := range []*fits.Image{first1, named1} {
+			values, err := read.Row(row)
+			if err != nil || len(values) != wide || values[first] != want ||
+				!math.IsNaN(values[second]) {
+				t.Errorf("BITPIX %d: %v, %v", bitpix, values, err)
+			}
+		}
+	}
+}
+
+// Anti-test: a named extension of a cube, which is no plane, is refused
+// as no two-dimensional image.
+func TestANamedCubeIsNotAnImage(t *testing.T) {
+	cards := []string{card("XTENSION", "'IMAGE'"), card("BITPIX", "8"),
+		card("NAXIS", "3"), card("NAXIS1", "2"), card("NAXIS2", "2"),
+		card("NAXIS3", "2"), card("EXTNAME", "'CUBE'")}
+	planes := make([]byte, cubeBytes)
+	cube := bytes.NewReader(hdu(cards, planes))
+	_, err := fits.OpenNamed(cube, "CUBE")
+	refusedSaying(t, err, `"CUBE" holds no two-dimensional image`)
 }
