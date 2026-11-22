@@ -1,5 +1,10 @@
 ## unreleased
 
+## v0.0.11 22 november
+
+- nothing in the library has changed since v0.0.10. the repository's
+  measured signature is new, in `.game5/metrics/analysis.md`
+
 ## v0.0.10 18 november
 
 fixed:
@@ -32,9 +37,10 @@ added:
   value. Float, Int and Logical still refuse a column of many
 - fits: a TAN projection whose CTYPE ends in -SIP is read with its
   distortion polynomials, A and B added to the pixel offsets before the
-  matrix as Shupe and others 2005 give them, every term of the sum.
-  Pixel uses AP and BP; with none it cannot find a pixel, as Inverts says.
-  an order from 2 to 9 is read; any other is refused, naming its key
+  matrix as Shupe and others 2005 give them, every term of the sum
+- fits: with SIP, Pixel uses AP and BP; with none it cannot find a
+  pixel, as Inverts says. an order from 2 to 9 is read; any other is
+  refused, naming its key
 - fits: SkyOfAlternate and Image.SkyAlternate read a world coordinate
   system by its key letter, CRPIX1A and the rest. the primary is
   SkyOf's, as it was. SIP is not read under a key
