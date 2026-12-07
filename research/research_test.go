@@ -65,8 +65,8 @@ func unread(test *testing.T) []string {
 	}
 	var names []string
 	for _, number := range data(test) {
-		if number.From != nil && carried[number.From.Key] {
-			names = append(names, number.Name)
+		if number.From() != nil && carried[number.From().Key()] {
+			names = append(names, number.Name())
 		}
 	}
 	slices.Sort(names)
@@ -115,20 +115,20 @@ func data(test *testing.T) numbers.Numbers {
 func TestEveryNumberSaysWhereItCameFrom(test *testing.T) {
 	keys := sourceKeys(test)
 	for _, number := range data(test) {
-		switch number.Kind {
+		switch number.Kind() {
 		case numbers.Measured:
-			if !keys[number.From.Key] {
+			if !keys[number.From().Key()] {
 				test.Errorf("%s names source %q, which sources.yaml "+
-					"does not hold", number.Name, number.From.Key)
+					"does not hold", number.Name(), number.From().Key())
 			}
 		case numbers.Picked:
-			if number.By == "" || number.From != nil {
-				test.Errorf("%s is picked, by %q, from %v", number.Name,
-					number.By, number.From)
+			if number.By() == "" || number.From() != nil {
+				test.Errorf("%s is picked, by %q, from %v", number.Name(),
+					number.By(), number.From())
 			}
 		default:
 			test.Errorf("%s is %s, neither measured nor picked",
-				number.Name, number.Kind)
+				number.Name(), number.Kind())
 		}
 	}
 }
@@ -137,8 +137,8 @@ func TestEveryNumberSaysWhereItCameFrom(test *testing.T) {
 func TestNoSourceGoesUncited(test *testing.T) {
 	used := map[string]bool{}
 	for _, number := range data(test) {
-		if number.From != nil {
-			used[number.From.Key] = true
+		if number.From() != nil {
+			used[number.From().Key()] = true
 		}
 	}
 	for _, source := range sources(test).Sources {
@@ -165,9 +165,9 @@ func checkFormulaSource(test *testing.T, key, path string) {
 // A number asked for by name is the number the data holds.
 func TestValueIsTheNumberTheDataHolds(test *testing.T) {
 	for _, number := range data(test) {
-		if got := research.Value(number.Name); got != number.Value {
-			test.Errorf("%s is %v, and the data holds %v", number.Name,
-				got, number.Value)
+		if got := research.Value(number.Name()); got != number.Value() {
+			test.Errorf("%s is %v, and the data holds %v", number.Name(),
+				got, number.Value())
 		}
 	}
 }

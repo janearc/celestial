@@ -45,5 +45,5 @@ func Value(name string) float64 {
 	if err != nil {
 		panic(fmt.Errorf("research: %w", err))
 	}
-	return number.Value
+	return number.Value()
 }

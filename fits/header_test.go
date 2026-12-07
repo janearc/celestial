@@ -164,7 +164,7 @@ func picked(t *testing.T, name string) float64 {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return number.Value
+	return number.Value()
 }
 
 // near is whether two numbers agree to within a tolerance. NaN agrees

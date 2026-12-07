@@ -40,7 +40,7 @@ func picked(t *testing.T, name string) float64 {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return number.Value
+	return number.Value()
 }
 
 // The twenty faces are alike, and together they are the whole sphere.

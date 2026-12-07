@@ -1,4 +1,4 @@
-written by `game signature` and committed. taken at 8a85c95-dirty.
+written by `game signature` and committed. taken at 3fefe3c.
 
 # signature
 
@@ -73,12 +73,12 @@ written by `game signature` and committed. taken at 8a85c95-dirty.
 | --- | ---: | ---: |
 | go | 107 | 13332 |
 | go test | 107 | 23950 |
-| markdown | 12 | 1387 |
+| markdown | 12 | 1389 |
 | c | 1 | 51 |
 | yaml | 6 | 1813 |
 | json | 28 | 1658 |
 | game | 1 | 326 |
-| other | 92 | 115209 |
+| other | 92 | 115207 |
 
 ## go tests against go
 

@@ -211,11 +211,11 @@ func TestGravitationIsMeasuredNotDefined(test *testing.T) {
 	if err != nil {
 		test.Fatal(err)
 	}
-	if si.Gravitation() != number.Value {
+	if si.Gravitation() != number.Value() {
 		test.Errorf("G is %v, and the research data holds %v",
-			si.Gravitation(), number.Value)
+			si.Gravitation(), number.Value())
 	}
-	if number.From == nil || number.From.Key == "" {
+	if number.From() == nil || number.From().Key() == "" {
 		test.Error("G names no source")
 	}
 }

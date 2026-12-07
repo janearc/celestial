@@ -60,7 +60,7 @@ func picked(t *testing.T, name string) float64 {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return number.Value
+	return number.Value()
 }
 
 // stopper is what the helpers stop a test or a draw with.

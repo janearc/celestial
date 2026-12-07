@@ -48,7 +48,7 @@ func picked(test testing.TB, name string) float64 {
 	if err != nil {
 		test.Fatal(err)
 	}
-	return number.Value
+	return number.Value()
 }
 
 // gaussian is a round gaussian shape of a sigma in pixels, sampled as
