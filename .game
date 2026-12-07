@@ -320,3 +320,7 @@ run extract . :: pdftotext -layout cited-sources/shupe-sip-2008.pdf cited-source
 run extract . :: grep -n -o -E integer[[:space:]]values[[:space:]]ranging[[:space:]]from[[:space:]]2[[:space:]]to[[:space:]]9 cited-sources/shupe-sip-2008.txt
 run extract . :: grep -n -o -E unspecified[[:space:]]A[[:space:]]p[[:space:]]q[[:space:]]and[[:space:]]B[[:space:]]p[[:space:]]q[[:space:]]polynomial[[:space:]]coefficients[[:space:]]is[[:space:]]0[.]0 cited-sources/shupe-sip-2008.txt
 run extract . :: grep -n -o -E p[[:space:]][+][[:space:]]q[[:space:]].[[:space:]]AP[[:space:]]ORDER cited-sources/shupe-sip-2008.txt
+
+# Re-run the recorded Horizons pointing and clock comparisons offline.
+run astrogo-deviation checks/astrogo :: env GOWORK=off go run .
+run astrogo-deviation-check checks/astrogo :: env GOWORK=off go test ./...

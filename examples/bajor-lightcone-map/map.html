@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bajor and Idiran · Webb pointing map</title>
+<style>
+:root { color-scheme: dark; --paper: #0b1119; --panel: #101a27; --text: #eef5ff; --muted: #adbed0; --edge: #2c3e52; --bajor: #7ee2ee; --idiran: #ffbc89; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
+main { max-width: 72rem; padding: clamp(1rem, 4vw, 3rem); margin: auto; }
+h1 { margin: 0 0 .5rem; font-weight: 650; line-height: 1.12; font-size: clamp(2rem, 5vw, 3.6rem); }
+h2 { margin: 1.5rem 0 .65rem; line-height: 1.25; font-size: 1.1rem; }
+p { margin: 0 0 1.25rem; }
+.intro { color: var(--muted); max-width: 68ch; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin: 1.8rem 0 .5rem; }
+.controls[hidden] { display: none; }
+select { background: var(--panel); color: var(--text); font: inherit; border: 1px solid var(--edge); border-radius: .3rem; padding: .4rem .65rem; }
+figure { margin: 0; }
+svg { display: block; width: 100%; height: auto; }
+.chart { padding: .5rem; background: var(--panel); border: 1px solid var(--edge); border-radius: .6rem; }
+.chart svg text { fill: var(--muted); font-size: 15px; }
+svg .title { fill: var(--text) !important; font-weight: 650; font-size: 19px !important; }
+.disk { fill: #15243a; stroke: #426083; stroke-width: 1; }
+.grid { stroke: #2c4058; fill: none; }
+.axis { stroke: #68839c; fill: none; }
+.ray { fill: none; stroke-width: 2.2; }
+.ray-bajor { stroke: var(--bajor); }
+.ray-idiran { stroke: var(--idiran); stroke-dasharray: 8 7; }
+.orbit { stroke: currentColor; fill: none; stroke-width: 1.4; opacity: .52; }
+.detail-orbit { stroke-width: 2.3; opacity: .9; }
+.bajor-text { fill: var(--bajor) !important; color: var(--bajor) !important; }
+.idiran-text { fill: var(--idiran) !important; color: var(--idiran) !important; }
+.bajor { color: var(--bajor); }
+.idiran { color: var(--idiran); }
+.current { fill: currentColor; stroke: var(--panel); stroke-width: 2; }
+.emission { stroke: currentColor; fill: var(--panel); stroke-width: 2; }
+figcaption, .muted { color: var(--muted); }
+figcaption { padding: .55rem .15rem 0; font-size: .92rem; }
+.legend { display: flex; gap: .65rem 1.4rem; flex-wrap: wrap; margin: .85rem 0 1.3rem; color: var(--muted); font-size: .92rem; }
+.legend b { color: var(--text); font-size: 1.15rem; padding-right: .22rem; }
+.inset-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; }
+.table { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; min-width: 42rem; font-size: .91rem; }
+thead { color: var(--muted); }
+td, th { padding: .7rem .6rem .7rem 0; text-align: left; border-bottom: 1px solid var(--edge); }
+tbody th { font-weight: 600; }
+td { font-variant-numeric: tabular-nums; }
+aside { max-width: 82ch; margin-top: 1.5rem; font-size: .92rem; }
+aside p { margin: .5rem 0; }
+@media (max-width: 38rem) { .inset-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>Bajor and Idiran</h1>
+<p class="intro">Follow two fictional Webb telescopes on circular orbits around the Galactic centre. At each reception epoch, the light arriving at each telescope left from the other telescope’s earlier position on its orbit.</p>
+</header>
+<div class="controls" id="epoch-controls" hidden>
+<label for="epoch">Reception epoch</label>
+<select id="epoch">
+{{range .}}<option value="{{.Index}}">{{if eq .Index 0}}T = 0 · scene year 2369{{else}}{{.Label}}{{end}}</option>{{end}}
+</select>
+</div>
+{{range .}}
+<section id="epoch-{{.Index}}" class="epoch" aria-labelledby="title-{{.Index}}">
+<h2 id="title-{{.Index}}">{{if eq .Index 0}}Reception at T = 0 · scene year 2369{{else}}Reception at {{.Label}}{{end}}</h2>
+<figure>
+<div class="chart">
+<svg viewBox="0 0 900 800" role="img" aria-labelledby="map-{{.Index}}">
+<title id="map-{{.Index}}">Top-down Galactic plane with two circular telescope orbits and two straight light rays travelling in opposite directions.</title>
+<defs>
+<marker id="arr-b-{{.Index}}" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="9" refY="5" orient="auto"><path fill="#7ee2ee" d="M 0 0 L 10 5 L 0 10 z"/></marker>
+<marker id="arr-i-{{.Index}}" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="9" refY="5" orient="auto"><path fill="#ffbc89" d="M 0 0 L 10 5 L 0 10 z"/></marker>
+</defs>
+<circle class="disk" cx="450" cy="400" r="344.8276"/>
+<circle class="grid" cx="450" cy="400" r="68.9655"/>
+<circle class="grid" cx="450" cy="400" r="137.9310"/>
+<circle class="grid" cx="450" cy="400" r="206.8966"/>
+<circle class="grid" cx="450" cy="400" r="275.8621"/>
+<path class="grid" d="M105 400H795 M450 55V745"/>
+<circle class="orbit bajor" cx="450" cy="400" r="{{.Bajor.OverviewOrbitRadius}}"/>
+<circle class="orbit idiran" cx="450" cy="400" r="{{.Idiran.OverviewOrbitRadius}}"/>
+<path class="axis" d="M450 394v12 M444 400h12"/>
+<text x="450" y="427" text-anchor="middle">Galactic centre</text>
+<line class="ray ray-bajor" x1="{{.Idiran.Emission.Overview.X}}" y1="{{.Idiran.Emission.Overview.Y}}" x2="{{.Bajor.Current.Overview.X}}" y2="{{.Bajor.Current.Overview.Y}}" marker-end="url(#arr-b-{{.Index}})"/>
+<line class="ray ray-idiran" x1="{{.Bajor.Emission.Overview.X}}" y1="{{.Bajor.Emission.Overview.Y}}" x2="{{.Idiran.Current.Overview.X}}" y2="{{.Idiran.Current.Overview.Y}}" marker-end="url(#arr-i-{{.Index}})"/>
+{{template "overview-markers" .Bajor}}
+{{template "overview-markers" .Idiran}}
+<text class="title bajor-text" x="{{.Bajor.Current.Overview.X}}" y="{{labelY .Bajor.Current.Overview.Y}}" text-anchor="middle">Bajor JWST</text>
+<text class="title idiran-text" x="{{.Idiran.Current.Overview.X}}" y="{{labelY .Idiran.Current.Overview.Y}}" text-anchor="middle">Idiran JWST</text>
+<text x="450" y="35" text-anchor="middle">{{printf "%.1f" .SeparationLY}} ly apart at reception</text>
+<path class="axis" d="M49 747v-35h35 m-35 0h-6 m6 35h-6"/>
+<text x="88" y="716">+x</text><text x="47" y="704" text-anchor="middle">+y</text>
+<path class="axis" d="M750 749v-8h68.9655v8"/>
+<text x="784" y="772" text-anchor="middle">10,000 ly</text>
+</svg>
+</div>
+<figcaption>Uniform-scale view of the Galactic plane. Both telescopes orbit counterclockwise. The emission and reception markers nearly overlap at this scale. The insets resolve them at the same magnification.</figcaption>
+</figure>
+<div class="legend" aria-label="Map key">
+<span><b>●</b> Telescope at reception epoch</span>
+<span><b>◇</b> Emission received by the other telescope</span>
+<span><b class="bajor-text">━</b> Idiran → Bajor</span><span><b class="idiran-text">┄</b> Bajor → Idiran</span>
+</div>
+<div class="inset-grid">
+{{template "detail" .Bajor}}
+{{template "detail" .Idiran}}
+</div>
+<h2>Coordinates and light travel times</h2>
+<div class="table" tabindex="0" role="region" aria-label="Coordinates and light travel times">
+<table>
+<thead><tr><th scope="col">Receiver at {{if eq .Index 0}}T = 0{{else}}{{.Label}}{{end}}</th><th scope="col">Receiver x, y (ly)</th><th scope="col">Source at emission</th><th scope="col">Emission x, y (ly)</th><th scope="col">Emission T (yr)</th><th scope="col">Travel time (yr)</th><th scope="col">Pointing</th></tr></thead>
+<tbody>
+{{template "row" (pair .Bajor .Idiran)}}
+{{template "row" (pair .Idiran .Bajor)}}
+</tbody>
+</table>
+</div>
+</section>
+{{end}}
+<aside class="muted">
+<h2>Frame and assumptions</h2>
+<p>Coordinates use an illustrative, nonrotating Galactocentric frame with both telescopes at z = 0. The orientation of x and y and the disk outline are schematic. Pointing is the geometric angle from +x toward +y in this frame.</p>
+<p>T = 0 labels the fictional reception epoch in scene year 2369. All offsets use uniform Julian years of 31,557,600 coordinate seconds. Bajor follows a synthetic circular orbit at 43,500 ly and 230 km/s, with a period of about 356 million years. Idiran orbits at 47,000 ly and 220 km/s, with a period of about 402 million years. At T = 0 their simultaneous separation is 90,000 ly.</p>
+<p>Celestial solves for the historical source location on each receiver’s past light cone using straight, vacuum propagation at c. Each ray assumes a source existed and emitted then. Telescope lifetime, signal strength, wormhole transit and gravitational bending are outside this model.</p>
+</aside>
+</main>
+<script>
+const controls = document.querySelector("#epoch-controls");
+const select = document.querySelector("#epoch");
+const snapshots = document.querySelectorAll(".epoch");
+function showEpoch() {
+  for (const snapshot of snapshots) {
+    snapshot.hidden = snapshot.id !== "epoch-" + select.value;
+  }
+}
+select.addEventListener("change", showEpoch);
+controls.hidden = false;
+showEpoch();
+</script>
+</body>
+</html>
+
+{{define "overview-markers"}}
+<g class="{{colour .Name}}">
+<path class="emission" d="M0,-8 L8,0 0,8 -8,0 Z" transform="translate({{.Emission.Overview.X}} {{.Emission.Overview.Y}})"/>
+<circle class="current" cx="{{.Current.Overview.X}}" cy="{{.Current.Overview.Y}}" r="5"/>
+</g>
+{{end}}
+
+{{define "detail"}}
+<figure>
+<div class="chart">
+<svg viewBox="0 0 412 220" role="img" aria-label="{{.Name}} magnification. A filled circle marks the telescope at reception and a diamond marks the earlier emission seen at the opposite telescope.">
+<text class="title" x="16" y="28">{{.Name}} · endpoint detail</text>
+<path class="grid" d="M31 135H381 M206 44V214"/>
+<g class="{{colour .Name}}">
+<path class="orbit detail-orbit" d="M {{.Emission.Detail.X}} {{.Emission.Detail.Y}} A {{.DetailOrbitRadius}} {{.DetailOrbitRadius}} 0 0 0 {{.Current.Detail.X}} {{.Current.Detail.Y}}"/>
+<circle class="current" cx="{{.Current.Detail.X}}" cy="{{.Current.Detail.Y}}" r="6"/>
+<path class="emission" d="M0,-7 L7,0 0,7 -7,0 Z" transform="translate({{.Emission.Detail.X}} {{.Emission.Detail.Y}})"/>
+</g>
+<path class="axis" d="M17 186v-8h55.5556v8"/>
+<text x="45" y="206" text-anchor="middle">50 ly</text>
+</svg>
+</div>
+<figcaption>From emission to reception epoch, {{.Name}} moved {{printf "%.1f" .ArcLengthLY}} ly along its orbit ({{printf "%.3f" .OrbitDegrees}}°). The arc is nearly straight even at this magnification.</figcaption>
+</figure>
+{{end}}
+
+{{define "row"}}
+<tr>
+<th scope="row" class="{{colour .Receiver.Name}}">{{.Receiver.Name}}</th>
+<td>{{.Receiver.Current.Coordinate}}</td>
+<td class="{{colour .Source.Name}}">{{.Source.Name}}</td>
+<td>{{.Source.Emission.Coordinate}}</td>
+<td>{{printf "%+.1f" .Source.EmissionEpoch}}</td>
+<td>{{printf "%.1f" .Source.Delay}}</td>
+<td>{{printf "%.3f" .Receiver.PointingDegrees}}°</td>
+</tr>
+{{end}}

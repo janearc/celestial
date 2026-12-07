@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -15,11 +16,12 @@ import (
 )
 
 // cited is sources.yaml as these tests read it: the key of every source,
-// and whether it was read and when, or that it was not.
+// when it was read, and the code citing a formula source, if any.
 type cited struct {
 	Sources []struct {
-		Key  string `yaml:"key"`
-		Read string `yaml:"read"`
+		Key     string `yaml:"key"`
+		Read    string `yaml:"read"`
+		Formula string `yaml:"formula"`
 	} `yaml:"sources"`
 }
 
@@ -131,8 +133,7 @@ func TestEveryNumberSaysWhereItCameFrom(test *testing.T) {
 	}
 }
 
-// The anti-test: a source no number reads from is one nobody needs, and
-// the list of sources says only what is used.
+// The anti-test: each source backs a measured number or a formula in code.
 func TestNoSourceGoesUncited(test *testing.T) {
 	used := map[string]bool{}
 	for _, number := range data(test) {
@@ -140,10 +141,24 @@ func TestNoSourceGoesUncited(test *testing.T) {
 			used[number.From.Key] = true
 		}
 	}
-	for key := range sourceKeys(test) {
-		if !used[key] {
-			test.Errorf("sources.yaml holds %s, which no number reads", key)
+	for _, source := range sources(test).Sources {
+		if source.Formula != "" {
+			checkFormulaSource(test, source.Key, source.Formula)
+		} else if !used[source.Key] {
+			test.Errorf("sources.yaml holds %s, which no number reads", source.Key)
 		}
+	}
+}
+
+func checkFormulaSource(test *testing.T, key, path string) {
+	test.Helper()
+	raw, err := os.ReadFile(filepath.Join("..", path))
+	if err != nil {
+		test.Error(err)
+		return
+	}
+	if !strings.Contains(string(raw), "// Source "+key+",") {
+		test.Errorf("%s does not cite formula source %s", path, key)
 	}
 }
 

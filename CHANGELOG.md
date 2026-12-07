@@ -1,9 +1,18 @@
 ## unreleased
 
+## v0.0.12 05 december
+
+- game: `astrogo-deviation` replays the recorded pointing and clock
+  comparison, and `astrogo-deviation-check` runs the checker tests
+
 ## v0.0.11 22 november
 
-- nothing in the library has changed since v0.0.10. the repository's
-  measured signature is new, in `.game5/metrics/analysis.md`
+added:
+
+- lightcone: find when and where a moving source emitted light that
+  reaches a receiver at a given event, in a shared inertial frame
+- examples: a synthetic pointing map for Bajor and Idiran, with both
+  telescopes in Galactic orbit and both light paths shown
 
 ## v0.0.10 18 november
 
@@ -38,9 +47,15 @@ added:
 - fits: a TAN projection whose CTYPE ends in -SIP is read with its
   distortion polynomials, A and B added to the pixel offsets before the
   matrix as Shupe and others 2005 give them, every term of the sum
+<<<<<<< HEAD
 - fits: with SIP, Pixel uses AP and BP; with none it cannot find a
   pixel, as Inverts says. an order from 2 to 9 is read; any other is
   refused, naming its key
+=======
+- fits: with SIP, Pixel uses AP and BP, as Inverts says. With neither,
+  it cannot find a pixel.
+  an order from 2 to 9 is read; any other is refused, naming its key
+>>>>>>> 81f6256
 - fits: SkyOfAlternate and Image.SkyAlternate read a world coordinate
   system by its key letter, CRPIX1A and the rest. the primary is
   SkyOf's, as it was. SIP is not read under a key

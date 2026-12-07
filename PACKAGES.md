@@ -66,6 +66,9 @@ this lil document has the breakdown of what each of these packages does, and
   gpu/orbit does every star at once on the gpu. the potentials are a
   point mass and galpy's MWPotential2014 (Bovy 2015) with Sgr A* added,
   each part with its pull and its well
+- lightcone finds the vacuum emission event and viewing direction for a
+  known source trajectory and reception event in a shared inertial frame.
+  It uses coordinate seconds for lookbacks that span many millennia.
 - astropy's Galactocentric frame is galactocentric: a star as Gaia
   sees it, by its place on the sky, parallax, proper motion and radial
   velocity, to its place and motion about Sgr A*, with the Sun's place

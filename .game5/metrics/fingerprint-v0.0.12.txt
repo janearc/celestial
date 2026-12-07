@@ -1,0 +1,67 @@
+fingerprint 2
+commit 8a85c95043d63441ecc55d28c79bdac5dd9745be
+tree 9fdb05134480f0ad149b6af7daba1c9afbc34486
+dirty false
+package . code 14 tests 0 statements 0 covered 0 coverage 100.0 declared 0 packages-passed 0
+package atmosphere code 657 tests 1398 statements 173 covered 170 coverage 98.3 declared 45 packages-passed 1
+package bands code 314 tests 1315 statements 100 covered 100 coverage 100.0 declared 53 packages-passed 1
+package checks/astrogo code 316 tests 37 statements 0 covered 0 coverage 100.0 declared 2 packages-passed 0
+package checks/astrogo/fixture code 227 tests 75 statements 0 covered 0 coverage 100.0 declared 2 packages-passed 0
+package elements code 147 tests 178 statements 36 covered 34 coverage 94.4 declared 6 packages-passed 1
+package examples/bajor-lightcone-map code 173 tests 0 statements 0 covered 0 coverage 100.0 declared 0 packages-passed 0
+package fits code 1754 tests 3350 statements 669 covered 669 coverage 100.0 declared 79 packages-passed 1
+package galactocentric code 381 tests 689 statements 98 covered 98 coverage 100.0 declared 14 packages-passed 1
+package gpu code 334 tests 468 statements 104 covered 104 coverage 100.0 declared 20 packages-passed 1
+package gpu/orbit code 658 tests 1336 statements 135 covered 135 coverage 100.0 declared 31 packages-passed 1
+package grav code 41 tests 122 statements 6 covered 6 coverage 100.0 declared 3 packages-passed 1
+package grissom/composite code 279 tests 386 statements 79 covered 79 coverage 100.0 declared 11 packages-passed 1
+package grissom/internal/picture code 75 tests 68 statements 16 covered 16 coverage 100.0 declared 1 packages-passed 1
+package grissom/layer code 195 tests 378 statements 57 covered 57 coverage 100.0 declared 9 packages-passed 1
+package grissom/mesh code 552 tests 567 statements 151 covered 151 coverage 100.0 declared 13 packages-passed 1
+package gw code 371 tests 655 statements 115 covered 115 coverage 100.0 declared 16 packages-passed 1
+package hdf5 code 396 tests 741 statements 153 covered 148 coverage 96.7 declared 22 packages-passed 1
+package hole code 1712 tests 4585 statements 356 covered 356 coverage 100.0 declared 160 packages-passed 1
+package length code 77 tests 154 statements 2 covered 2 coverage 100.0 declared 6 packages-passed 1
+package lightcone code 169 tests 138 statements 55 covered 48 coverage 87.3 declared 7 packages-passed 1
+package measure code 718 tests 1019 statements 115 covered 115 coverage 100.0 declared 48 packages-passed 1
+package mocks code 364 tests 0 statements 0 covered 0 coverage 100.0 declared 0 packages-passed 0
+package orbit code 812 tests 1523 statements 184 covered 184 coverage 100.0 declared 35 packages-passed 1
+package orbit/orbittest code 109 tests 187 statements 20 covered 20 coverage 100.0 declared 7 packages-passed 1
+package photometry code 139 tests 302 statements 22 covered 22 coverage 100.0 declared 10 packages-passed 1
+package psf code 377 tests 347 statements 139 covered 137 coverage 98.6 declared 6 packages-passed 1
+package radiation code 362 tests 1112 statements 64 covered 64 coverage 100.0 declared 35 packages-passed 1
+package research code 49 tests 198 statements 10 covered 8 coverage 80.0 declared 5 packages-passed 1
+package si code 83 tests 221 statements 9 covered 9 coverage 100.0 declared 7 packages-passed 1
+package sky code 1160 tests 1824 statements 298 covered 296 coverage 99.3 declared 55 packages-passed 1
+package stars code 317 tests 577 statements 82 covered 81 coverage 98.8 declared 19 packages-passed 1
+total code 13332 tests 23950 statements 3248 covered 3224 coverage 99.3 declared 727 packages-passed 27 packages 32
+sha256 f61d3cad0eafee602a77ed8e39636d278db34b5ff66ae410a36d94112e1f92e6
+
+unhashed
+timing atmosphere (sealed)
+timing bands (sealed)
+timing elements (sealed)
+timing fits (sealed)
+timing galactocentric (sealed)
+timing gpu (sealed)
+timing gpu/orbit (sealed)
+timing grav (sealed)
+timing grissom/composite (sealed)
+timing grissom/internal/picture (sealed)
+timing grissom/layer (sealed)
+timing grissom/mesh (sealed)
+timing gw (sealed)
+timing hdf5 (sealed)
+timing hole (sealed)
+timing length (sealed)
+timing lightcone (sealed)
+timing measure (sealed)
+timing orbit (sealed)
+timing orbit/orbittest (sealed)
+timing photometry (sealed)
+timing psf (sealed)
+timing radiation (sealed)
+timing research (sealed)
+timing si (sealed)
+timing sky (sealed)
+timing stars (sealed)

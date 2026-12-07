@@ -1,10 +1,20 @@
-# sources.yaml: the published work celestial's measured numbers are read
-# from, by the key research-derived-data.yml names. each says what it
+# sources.yaml: the published work celestial's measured numbers and
+# formulas are read from, by the key the ledger or code names. each says what it
 # is, where it is published and what it may be used under. a source
 # fetched as a file also carries its sha256 and size; a web page is
 # cited by its address and the day it was read.
 
 sources:
+  - key: einstein-1905-moving-bodies
+    title: "On the Electrodynamics of Moving Bodies"
+    by: "Albert Einstein"
+    year: 1905
+    in: "Annalen der Physik 322(10), 891–921; English translation, page 46"
+    from: https://sites.pitt.edu/~jdnorton/teaching/Einstein_graduate/pdfs/Einstein_STR_1905_English.pdf
+    licence: "cited, not copied"
+    read: "2026-11-29, section 3, spherical light wave: x² + y² + z² = c²t²"
+    formula: lightcone/lightcone.go
+
   - key: codata-2022-g
     title: "CODATA Value: Newtonian constant of gravitation"
     by: "Committee on Data of the International Science Council (CODATA), as published by NIST"
